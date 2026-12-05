@@ -65,6 +65,7 @@ export type AppAction =
   | { type: "setStayClose"; on: boolean }
   | { type: "setPianoSound"; on: boolean }
   | { type: "setChordKey"; value: string }
+  | { type: "setChordVoicing"; value: string }
   | { type: "setExerciseOptions"; options: Partial<ExerciseOptions> }
   | { type: "setRoutineOptions"; options: Partial<RoutineOptions> }
   | { type: "setEarOptions"; options: Partial<EarOptions> }
@@ -139,6 +140,8 @@ export function reduceApp(s: AppState, a: AppAction): AppState {
       return withSettings(s, { pianoSound: a.on });
     case "setChordKey":
       return withSettings(s, { chordKey: SETTINGS.chordKey.sanitize(a.value) });
+    case "setChordVoicing":
+      return withSettings(s, { chordVoicing: SETTINGS.chordVoicing.sanitize(a.value) });
     case "setExerciseOptions":
       return withSettings(s, { exercise: merged(s.settings.exercise, a.options, SETTINGS.exercise) });
     case "setRoutineOptions":

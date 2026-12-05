@@ -12,6 +12,7 @@ import { sanitizeProgressionEarOptions, type ProgressionEarOptions } from "../ex
 import { sanitizeIntervalEarOptions, type IntervalEarOptions } from "../exercises/intervalEar";
 import { sanitizeKeySigOptions, type KeySigOptions } from "../exercises/keySignatures";
 import { sanitizeCircleQuizOptions, type CircleQuizOptions } from "../exercises/circleQuiz";
+import { sanitizeVoicing } from "../exercises/voicings";
 
 export const MODES = [
   "free",
@@ -63,6 +64,8 @@ export interface Settings {
   readonly stayClose: boolean;
   /** Chord practice's key: "none", "random" or a key value (see CHORD_KEYS) */
   readonly chordKey: string;
+  /** Chord practice's voicing: "any" or a jazz voicing's id (see VOICINGS) */
+  readonly chordVoicing: string;
   /** Options shared by the prescriptive exercises (scales, diatonic chords), also the base for routine items */
   readonly exercise: ExerciseOptions;
   /** Which routine, and which way round the circle of fifths */
@@ -154,6 +157,7 @@ export const SETTINGS: { readonly [K in SettingName]: SettingSpec<Settings[K]> }
   inversions: { storage: saved("inversions", "flag"), sanitize: v => v === true },
   stayClose: { storage: saved("stayClose", "flag"), sanitize: v => v === true },
   chordKey: { storage: saved("chordKey", "string"), sanitize: sanitizeChordKey },
+  chordVoicing: { storage: saved("chordVoicing", "string"), sanitize: sanitizeVoicing },
   exercise: {
     // Scale options saved by an earlier version ({key, minorForm, octaves}) are read if there are no exercise options
     storage: { ...saved("exercise", "json"), legacy: ["chordDisplay.scale"] },

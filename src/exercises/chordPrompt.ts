@@ -13,6 +13,17 @@ export interface ChordPrompt {
   inKey?: { keyValue: string; filterIgnored: boolean };
   /** Set when a specific inversion is required */
   inversion?: InversionPrompt;
+  /** Set when a jazz voicing is required (chord practice; see voicings.ts) */
+  voicing?: VoicingPrompt;
+}
+
+export interface VoicingPrompt {
+  /** Voicing id, e.g. "drop2" */
+  id: string;
+  /** Index of the required form in the voicing's forms for the chord type; any form when unset */
+  form?: number;
+  /** None of the selected chord types has this voicing, so its own types were used */
+  filterIgnored?: boolean;
 }
 
 export interface InversionPrompt {

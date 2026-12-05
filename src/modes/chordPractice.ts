@@ -9,6 +9,7 @@ import {
 } from "../exercises/chordPractice";
 import type { ChordPrompt } from "../exercises/chordPrompt";
 import { withInversion } from "../exercises/inversions";
+import { requireVoicing, voicingTypes, withVoicing } from "../exercises/voicings";
 import { makeDiatonicNamePrompt, makeRomanPrompt } from "../exercises/romanPrompts";
 import { keyRotation, rotateKey } from "../exercises/keyRotation";
 import type { Rng } from "../exercises/random";
@@ -45,16 +46,27 @@ export function startChordPractice({
   // prompts pick a key each time and chord names any chord. With one, the key's diatonic chords, either way.
   let keys = keyRotation(pickChordKey(rng, settings().chordKey));
   const newPrompt = (previous?: ChordPracticeState["prompt"]) => {
-    const { promptStyle, chordTypes, inversions, chordKey } = settings();
+    const { promptStyle, chordTypes, inversions, chordKey, chordVoicing } = settings();
     keys = rotateKey(keys, chordKey, (choice, before) => pickChordKey(rng, choice, before));
     const key = keys.key ? requireKey(keys.key) : null;
-    const prompt =
+    const make = (types: readonly string[]) =>
       promptStyle === "roman"
-        ? makeRomanPrompt(rng, chordTypes, key, previous)
+        ? makeRomanPrompt(rng, types, key, previous)
         : key
-          ? makeDiatonicNamePrompt(rng, chordTypes, key, previous)
-          : makeChordPrompt(rng, chordTypes, null, previous);
-    return inversions ? withInversion(rng, prompt) : prompt;
+          ? makeDiatonicNamePrompt(rng, types, key, previous)
+          : makeChordPrompt(rng, types, null, previous);
+    if (chordVoicing === "any") {
+      const prompt = make(chordTypes);
+      return inversions ? withInversion(rng, prompt) : prompt;
+    }
+    // A voicing: only the selected types it applies to (all of its own if none), and with Specific inversions on,
+    // a specific form of it. A key without those types falls back to any triad, so then the voicing's own types.
+    const v = requireVoicing(chordVoicing);
+    const { types, filterIgnored } = voicingTypes(v, chordTypes);
+    let prompt = make(types);
+    if (!v.types.includes(prompt.type)) prompt = make(v.types);
+    if (!v.types.includes(prompt.type)) return prompt;
+    return withVoicing(rng, prompt, v.id, inversions, filterIgnored);
   };
   let state: ChordPracticeState = initialChordPractice(newPrompt(), heldNotes(store.getState()));
   let nextTimer: ReturnType<typeof setTimeout> | undefined;
@@ -93,6 +105,7 @@ export function startChordPractice({
     if (
       s.settings.promptStyle !== prev.settings.promptStyle ||
       s.settings.inversions !== prev.settings.inversions ||
+      s.settings.chordVoicing !== prev.settings.chordVoicing ||
       s.settings.chordKey !== prev.settings.chordKey ||
       (s.settings.chordTypes !== prev.settings.chordTypes && !s.settings.chordTypes.includes(state.prompt.type))
     ) {

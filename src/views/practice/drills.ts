@@ -22,6 +22,7 @@ import { stepHtml } from "./steps";
 import type { AnswerBox, AnswerSlot } from "../answerBoard";
 import { midiNoteName } from "../../input/midiMap";
 import { stayCloseReach } from "../../exercises/chordPractice";
+import { closestForm, requireVoicing, spellForm, voicingLabel } from "../../exercises/voicings";
 import { intervalLabel, intervalNotes, intervalOrder, type IntervalEarState } from "../../exercises/intervalEar";
 import {
   chordsText,
@@ -214,6 +215,7 @@ export function chordPracticeDisplay(
   const within = reach > 2 ? `within ${reach} half steps` : "within a whole step";
   if (s.status === "wrong" && s.attempt && s.jumped && s.lastTop != null)
     feedback = `✗ Right chord, but the top note moved from ${midiNoteName(s.lastTop)} to ${midiNoteName(s.attempt[s.attempt.length - 1])}: keep it ${within}`;
+  else if (s.status === "wrong" && s.attempt && s.prompt.voicing) feedback = "✗ " + voicingMiss(s.prompt, s.attempt);
   else if (s.status === "wrong" && s.attempt) feedback = "✗ " + describeMiss(s.prompt, s.attempt, promptKey);
   // Stay close: where the top note has to be, from the last chord's
   const closeText =
@@ -222,7 +224,14 @@ export function chordPracticeDisplay(
       : stayClose
         ? " · the next chords stay close to this one"
         : "";
-  const invText = inv ? " · " + inversionName(inv.number) : "";
+  const voicing = s.prompt.voicing;
+  const invText = inv
+    ? " · " + inversionName(inv.number)
+    : voicing
+      ? ` · ${voicingLabel(s.prompt)}` +
+        (voicing.form == null && requireVoicing(voicing.id).forms(s.prompt.type).length > 1 ? ", any form" : "") +
+        (voicing.filterIgnored ? " · none of the selected chord types has this voicing, so its own" : "")
+      : "";
   // A chord name drawn from a key says which
   const keyText =
     s.prompt.inKey && key
@@ -232,9 +241,12 @@ export function chordPracticeDisplay(
   return {
     label: inv
       ? "Play this chord, with this note in the bass"
-      : stayClose && s.lastTop != null
-        ? "Play this chord, close to the last one"
-        : "Play this chord, any voicing or inversion",
+      : voicing
+        ? `Play this chord as a ${requireVoicing(voicing.id).name} voicing` +
+          (stayClose && s.lastTop != null ? ", close to the last one" : "")
+        : stayClose && s.lastTop != null
+          ? "Play this chord, close to the last one"
+          : "Play this chord, any voicing or inversion",
     promptHtml: roman ? romanHtml(roman.numeral, inv?.number) : chordSymbolHtml(s.prompt.root, t.symbol, slash),
     size: "chord",
     sub:
@@ -246,6 +258,23 @@ export function chordPracticeDisplay(
     feedback,
     score: scoreText(s),
   };
+}
+
+/** A miss in a voicing: the notes it wanted, by hand: "Drop 2, 3rd on top, from the bottom: left hand G, right hand C E B" */
+function voicingMiss(prompt: ChordPracticeState["prompt"], notes: number[]): string {
+  const v = requireVoicing(prompt.voicing!.id);
+  const form = closestForm(prompt, notes);
+  const names = spellForm(prompt, form).map(prettyAcc);
+  const root = v.rootBelow ? `, with the root ${prettyAcc(prompt.root)} below if you like` : "";
+  const hands =
+    form.lh >= names.length
+      ? names.join(" ")
+      : `left hand ${names.slice(0, form.lh).join(" ")}, right hand ${names.slice(form.lh).join(" ")}`;
+  const label =
+    prompt.voicing!.form == null && form.label
+      ? `${v.name}${form.label.length === 1 ? " " : ", "}${form.label}`
+      : voicingLabel(prompt);
+  return `${label}, from the bottom: ${hands}${root}`;
 }
 
 export function progressionDisplay(s: ProgressionState, style: PromptStyle): PracticeDisplay {

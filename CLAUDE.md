@@ -34,7 +34,7 @@ server of our own and no telemetry.
 npm install
 npm run dev        # Vite dev server
 npm run build      # typecheck, then write dist/chord-display.html
-npm test           # Vitest: 585 tests (54 voicings) should pass
+npm test           # Vitest: 597 tests (54 voicings) should pass
 npm run typecheck
 npm run format     # Prettier, rewriting files; format:check only reports
 ```
@@ -104,6 +104,12 @@ Layers that only talk through data. Read the file before changing a layer; this 
   within a whole step of the last chord played right (`lastTop`, kept across prompts), so inversions are needed. A
   diminished triad's tritone gap can leave no tone that near: `stayCloseReach` then allows its nearest tone. The
   right chord played too far is a miss with its own feedback (`jumped`).
+- **Jazz voicings** (chord practice option Voicing, setting `chordVoicing`, "any" by default;
+  `src/exercises/voicings.ts`): drop 2, drop 3, drop 2 and 4 (sixth and seventh chords), rootless A/B (6, m6, maj7,
+  7, m7 and the ninths; a dominant's adds the 13th), So What and Kenny Barron (minor). A form is its tones low to
+  high, each the nearest above the last, so it is one exact shape; judging (`isVoiced`, used instead of `isChord`)
+  wants that shape in any octave, plus the root below where `rootBelow`. "Specific inversions" becomes "Specific
+  forms" (which tone is on top, rootless A or B). Only the selected types the voicing has come up, else all its own.
 - **Key rotation** (`src/exercises/keyRotation.ts`): the "Random" key option shared by drills, a new key every
   `PROMPTS_PER_KEY` (10); each drill's picker only says which keys it allows.
 - **Key progression** for exercises (the "Then" option, `src/exercises/keyOrder.ts` `nextKey`): after a run the mode

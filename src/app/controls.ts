@@ -37,7 +37,8 @@ import { pageSetup, viewOf } from "../modes/page";
 import type { AppStore } from "../modes/performance";
 import type { AppAction, AppState, EarKind, ModeId, Settings, TheoryKind } from "../state/app";
 import type { Strictness, Subdivision } from "../timing/grid";
-import { prettyAcc, requireKey } from "../theory";
+import { prettyAcc, prettyText, requireKey } from "../theory";
+import { VOICING_CHOICES, voicingById } from "../exercises/voicings";
 import { createFilterView, type FilterGroup } from "../views/filter";
 import { fillKeySelect } from "../views/header";
 import { $ } from "./dom";
@@ -135,6 +136,17 @@ export function bindControls(store: AppStore) {
     $("optInversions"),
     s => s.inversions,
     on => ({ type: "setInversions", on }),
+  );
+  for (const id of VOICING_CHOICES) {
+    const v = voicingById(id);
+    const o = new Option(v ? v.name : "Any", id);
+    if (v) o.title = prettyText(`${v.name}: ${v.about}`);
+    $("chordVoicing").append(o);
+  }
+  bindSelect(
+    $("chordVoicing"),
+    s => s.chordVoicing,
+    value => ({ type: "setChordVoicing", value }),
   );
   bindCheckbox(
     $("optStayClose"),
@@ -484,7 +496,12 @@ export function showControls(state: AppState) {
     $("stayCloseOpt").hidden =
     $("chordFilters").hidden =
     $("chordKeyPick").hidden =
+    $("chordVoicingPick").hidden =
       id !== "chords";
+  // With a voicing, the checkbox asks for one of its forms (drop 2 with the 3rd on top, rootless A) instead
+  $("inversionsText").textContent = s.chordVoicing === "any" ? "Specific inversions" : "Specific forms";
+  $("inversionsOpt").title =
+    s.chordVoicing === "any" ? "" : "A given form of the voicing: which chord tone is on top, or rootless A or B";
   // With no key, chord names are any chord, and Roman numerals get a key of their own each time
   $<HTMLSelectElement>("chordKey").options[0].text =
     s.promptStyle === "roman" ? "None (a new key every prompt)" : "None (any chord)";

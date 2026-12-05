@@ -3,6 +3,7 @@
 // Kept free of browser specifics so the same records can move to a server database later: random UUID ids (no
 // clashes between devices), UTC epoch-ms times, a schema version per record, and the device that made it.
 // Pure: the builders take everything they need, including the record's id, time and device (see recorder.ts).
+import { voicingLabel } from "../exercises/voicings";
 import type { ChordEarPrompt } from "../exercises/chordEar";
 import { numeralsText, type ProgressionEarPrompt } from "../exercises/progressionEar";
 import { intervalLabel, type IntervalEarPrompt } from "../exercises/intervalEar";
@@ -271,10 +272,14 @@ export function chordDrillBody(
     detail.key = p.roman.keyValue;
   }
   if (p.inKey) detail.key = p.inKey.keyValue;
+  if (p.voicing) {
+    detail.voicing = p.voicing.id;
+    if (p.voicing.form != null) detail.form = p.voicing.form;
+  }
   return {
     kind: "drill",
     drill: "chords",
-    prompt: chordLabel(p),
+    prompt: chordLabel(p) + (p.voicing ? ` (${voicingLabel(p)})` : ""),
     detail,
     outcome: outcomeOf(answered, missed),
     ms: Math.round(ms),

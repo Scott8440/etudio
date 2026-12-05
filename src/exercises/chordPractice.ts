@@ -1,4 +1,5 @@
-// Chord practice: the app names a chord, the player plays it in any voicing, inversion or octave.
+// Chord practice: the app names a chord, the player plays it in any voicing, inversion or octave, or in a set jazz
+// voicing (voicings.ts).
 // Pure data and functions; the mode in src/modes/chordPractice.ts drives it. Prompts can also be Roman numerals
 // (romanPrompts.ts) and need an inversion (inversions.ts); answers are judged by chordMatch.ts.
 import { chordSemitones, requireTemplate, ROOT_MAJOR, ROOT_MINOR, type KeyContext } from "../theory";
@@ -9,6 +10,7 @@ import { answeredRight, answeredWrong, movedOn, type Judged } from "./judging";
 import { pickKey } from "./keyRotation";
 import { pick, randomInt, type Rng } from "./random";
 import { ALL_KEYS } from "./romanPrompts";
+import { isVoiced, voicedPcs } from "./voicings";
 
 /** Chord types offered in the filter, grouped as shown. Ids are chord template ids. */
 export const CHORD_PRACTICE_GROUPS: readonly { label: string; types: readonly { id: string; label: string }[] }[] = [
@@ -97,7 +99,7 @@ export const STAY_CLOSE_SEMITONES = 2;
 
 /** How far the top note may move from `lastTop` for this chord: a whole step, or to the chord's nearest tone */
 export function stayCloseReach(lastTop: number, prompt: ChordPrompt): number {
-  const pcs = chordSemitones(prompt.type).map(x => (prompt.rootPc + x) % 12);
+  const pcs = prompt.voicing ? voicedPcs(prompt) : chordSemitones(prompt.type).map(x => (prompt.rootPc + x) % 12);
   const nearest = Math.min(
     ...pcs.map(pc => {
       const d = Math.abs(pc - (lastTop % 12));
@@ -155,6 +157,10 @@ export function staysClose(
   return Math.abs(notes[notes.length - 1] - lastTop) <= stayCloseReach(lastTop, prompt);
 }
 
+/** The notes are the prompted chord: in its voicing if one is required, otherwise in any voicing */
+export const playsPrompt = (notes: readonly number[], prompt: ChordPrompt, opts: ChordMatchOptions): boolean =>
+  prompt.voicing ? isVoiced(notes, prompt) : isChord(notes, prompt, opts);
+
 export function reduceChordPractice(
   s: ChordPracticeState,
   a: ChordPracticeAction,
@@ -167,13 +173,13 @@ export function reduceChordPractice(
   const { attempt: tracker, outcome } = trackAttempt(
     s.tracker,
     a.notes,
-    notes => isChord(notes, s.prompt, opts) && staysClose(notes, s.lastTop, s.prompt, rules),
+    notes => playsPrompt(notes, s.prompt, opts) && staysClose(notes, s.lastTop, s.prompt, rules),
   );
   if (outcome.kind === "match")
     return answeredRight(s, { tracker, attempt: a.notes, lastTop: a.notes[a.notes.length - 1], jumped: false });
   if (outcome.kind === "miss") {
     // The right chord, played too far from the last one
-    const jumped = isChord(outcome.notes, s.prompt, opts) && !staysClose(outcome.notes, s.lastTop, s.prompt, rules);
+    const jumped = playsPrompt(outcome.notes, s.prompt, opts) && !staysClose(outcome.notes, s.lastTop, s.prompt, rules);
     return answeredWrong(s, { tracker, attempt: outcome.notes, jumped });
   }
   return { ...s, tracker };
