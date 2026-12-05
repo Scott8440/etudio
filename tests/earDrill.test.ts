@@ -664,6 +664,58 @@ describe("scale degrees", () => {
     expect(t.tones.calls.slice(-5).map(c => ("play" in c ? c.play : c))).toEqual([{ drone: 48 }, 60, 67, 72, note]);
   });
 
+  it("climbs its ladder: two rounds at 85%+ unlock the next level, and Next round moves up to it", async () => {
+    const t = start({ tonic: "C" });
+    async function perfectRound() {
+      for (let i = 0; i < ROUND_SIZE; i++) {
+        t.play(t.target());
+        await vi.advanceTimersByTimeAsync(i < ROUND_SIZE - 1 ? 1000 : SUMMARY_DELAY_MS);
+      }
+    }
+    expect(t.shown().promptHtml).toContain("Level 1 of 6 · Degrees 1 and 5 · 0 of 2 rounds");
+    await perfectRound();
+    expect(t.shown().promptHtml).toContain("1 more round at 85% or better unlocks level 2: Add 3.");
+    expect(t.shown().skipLabel).toBe("Next round");
+    t.mode.skip!();
+    await perfectRound();
+    expect(t.shown().promptHtml).toContain("Unlocked level 2: Add 3. Next round moves you up.");
+    expect(t.shown().skipLabel).toBe("Next round: level 2");
+    expect(t.records.filter(r => r.kind === "round").map(r => r.kind === "round" && r.ladder)).toEqual([
+      { id: "degreeEar.1", level: 0 },
+      { id: "degreeEar.1", level: 0 },
+    ]);
+    t.mode.skip!();
+    expect(t.store.getState().settings.ear.degreeLevel).toBe(1);
+    expect(t.shown().score).toBe(`Round: 0 / ${ROUND_SIZE}`);
+    // The new level's degrees are introduced: root, 3, 5, octave
+    expect(t.tones.calls.slice(-6).map(c => ("play" in c ? c.play : c))).toEqual([
+      { drone: 48 },
+      60,
+      64,
+      67,
+      72,
+      t.target(),
+    ]);
+  });
+
+  it("free choice asks the player's degrees and its rounds aren't on the ladder", async () => {
+    const t = start({ tonic: "C" });
+    t.store.dispatch({ type: "setEarOptions", options: { degreeLadder: false, degrees: ["1", "2"] } });
+    expect(t.shown().promptHtml).not.toContain("Level");
+    expect(t.tones.calls.slice(-5).map(c => ("play" in c ? c.play : c))).toEqual([
+      { drone: 48 },
+      60,
+      62,
+      72,
+      t.target(),
+    ]);
+    for (let i = 0; i < ROUND_SIZE; i++) t.mode.skip!();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(t.records.filter(r => r.kind === "round")).toEqual([
+      expect.not.objectContaining({ ladder: expect.anything() }),
+    ]);
+  });
+
   it("with a random tonic, moves to a new key after PROMPTS_PER_KEY prompts", () => {
     const t = start();
     const drones = () => t.tones.calls.filter(c => "drone" in c && c.drone != null).length;
@@ -716,6 +768,18 @@ describe("melodies", () => {
     expect(lastSounded(t.tones)).not.toEqual(melody);
     // The staff is drawn as it's played
     expect(t.staff.render).toHaveBeenCalled();
+  });
+
+  it("on the ladder its level sets the length; free choice uses the player's", () => {
+    const t = start();
+    expect(t.shown().promptHtml).toContain("Level 1 of 9 · Degrees 1, 3 and 5, 3 notes");
+    t.store.dispatch({ type: "setEarOptions", options: { melodyLevel: 1 } });
+    // The length follows the level (pulled back afterwards, since it isn't unlocked)
+    expect(lastSounded(t.tones)).toHaveLength(5);
+    t.store.dispatch({ type: "setEarOptions", options: { melodyLadder: false, melodyLength: 6 } });
+    expect(lastSounded(t.tones)).toHaveLength(7);
+    expect(t.shown().promptHtml).not.toContain("Level");
+    t.mode.stop();
   });
 
   it("plays on the piano by default, once its samples are in; Simple uses the tone", async () => {

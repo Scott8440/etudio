@@ -34,7 +34,7 @@ server of our own and no telemetry.
 npm install
 npm run dev        # Vite dev server
 npm run build      # typecheck, then write dist/chord-display.html
-npm test           # Vitest: 579 tests (54 voicings) should pass
+npm test           # Vitest: 585 tests (54 voicings) should pass
 npm run typecheck
 npm run format     # Prettier, rewriting files; format:check only reports
 ```
@@ -137,7 +137,10 @@ Layers that only talk through data. Read the file before changing a layer; this 
   `ROUND_SIZE` (20); each finished round is a `round` record compared with earlier rounds of the same drill and
   `setup`. The keeper reads rounds once with `ofKind("round")` (cost doesn't grow with history) and adds each round
   only after comparing it; a failed read is logged and retried next time.
-- **Ladders** (`src/exercises/ladders.ts` pure; on an ear drill through `src/modes/ladderDrill.ts`: chord qualities and progressions): a drill's
+- **Ladders** (`src/exercises/ladders.ts` pure; on an ear drill through `src/modes/ladderDrill.ts`: chord qualities,
+  intervals, progressions, scale degrees and melodies; the last two share `EarOptions`, each with its own ladder flag
+  and level, `DEGREE_EAR_LADDER` and `MELODY_EAR_LADDER` in `src/exercises/earTraining.ts`; free choice keeps the shared
+  `degrees` and `melodyLength`): a drill's
   options as levels (data, like `ROUTINES`). Unlocking is never stored: it's worked out from `round` records tagged
   `ladder: {id, level}` (two rounds in a row at 85%+ at the top level unlock the next; only ever up). Rounds played
   broken, or with free choice, aren't tagged. Changing what a level means needs a new ladder id. The saved level is
@@ -274,7 +277,7 @@ Layers that only talk through data. Read the file before changing a layer; this 
   hints, keeping best runs. Moving through keys (Then) was a first step towards folding single exercises and routines
   together, which may be revisited.
 - Metronome: an external clock driver (Ableton MIDI clock via loopMIDI) updating the same transport.
-- Ladders for scale degrees and melodies, then perhaps other exercises (sight-reading levels, a tempo ladder).
+- Ladders for other exercises (sight-reading levels, a tempo ladder).
 - Ear training: minor and chromatic degrees, drone on/off and volume, resolving the note to the tonic, intervals;
   chord qualities answered by playing the chord back, weighted towards qualities missed.
 - Sight reading: judging rhythm against the metronome; more easy piano excerpts (the hands alone are thin at level 1).

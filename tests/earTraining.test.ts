@@ -6,7 +6,11 @@ import {
   initialMelody,
   makeEarPrompt,
   makeMelodyPrompt,
+  DEGREE_EAR_LADDER,
+  MELODY_EAR_LADDER,
+  offeredDegrees,
   pickTonic,
+  playedMelody,
   reduceMelody,
   sanitizeEarOptions,
   tonicMidi,
@@ -112,13 +116,53 @@ describe("options", () => {
   it("keeps known degrees in scale order and rejects unknown tonics, lengths and sounds", () => {
     expect(
       sanitizeEarOptions({ tonic: "H", degrees: ["5", "3", "9", "1"], melodyLength: 7, melodySound: "organ" }),
-    ).toEqual({ tonic: "random", degrees: ["1", "3", "5"], melodyLength: 3, melodySound: "piano" });
-    expect(sanitizeEarOptions({ tonic: "F#", degrees: [], melodyLength: 5, melodySound: "simple" })).toEqual({
+    ).toMatchObject({ tonic: "random", degrees: ["1", "3", "5"], melodyLength: 3, melodySound: "piano" });
+    expect(sanitizeEarOptions({ tonic: "F#", degrees: [], melodyLength: 5, melodySound: "simple" })).toMatchObject({
       tonic: "F#",
       degrees: ["1", "5"],
       melodyLength: 5,
       melodySound: "simple",
     });
+  });
+
+  it("start on the ladders (options saved before them too), keeping levels in range", () => {
+    expect(sanitizeEarOptions({ degrees: ["1", "2"] })).toMatchObject({
+      degrees: ["1", "2"],
+      degreeLadder: true,
+      degreeLevel: 0,
+      melodyLadder: true,
+      melodyLevel: 0,
+    });
+    const o = sanitizeEarOptions({ degreeLadder: false, degreeLevel: 99, melodyLadder: false, melodyLevel: 2.5 });
+    expect(o).toMatchObject({ degreeLadder: false, degreeLevel: DEGREE_EAR_LADDER.levels.length - 1 });
+    expect(o).toMatchObject({ melodyLadder: false, melodyLevel: 0 });
+  });
+
+  it("on a ladder its level sets the degrees (and a melody's length); free choice uses the player's own", () => {
+    const o = sanitizeEarOptions({ degrees: ["1", "2", "6"], melodyLength: 8, degreeLevel: 1, melodyLevel: 3 });
+    expect(offeredDegrees(o)).toEqual(["1", "3", "5"]);
+    expect(playedMelody(o)).toEqual({ degrees: ["1", "2", "3", "4", "5"], length: 4 });
+    const free = { ...o, degreeLadder: false, melodyLadder: false };
+    expect(offeredDegrees(free)).toEqual(["1", "2", "6"]);
+    expect(playedMelody(free)).toEqual({ degrees: ["1", "2", "6"], length: 8 });
+  });
+
+  it("ladders only add: each level asks at least what the one before did", () => {
+    for (const levels of [
+      DEGREE_EAR_LADDER.levels.map(l => ({ degrees: l.options.degrees, length: 0 })),
+      MELODY_EAR_LADDER.levels.map(l => l.options),
+    ]) {
+      levels.slice(1).forEach((l, i) => {
+        const before = levels[i];
+        const more = l.degrees.length > before.degrees.length || l.length > before.length;
+        expect(more).toBe(true);
+        // Fewer notes only with more degrees
+        if (l.length < before.length) expect(l.degrees.length).toBeGreaterThan(before.degrees.length);
+      });
+      expect(levels[levels.length - 1].degrees).toEqual(["1", "2", "3", "4", "5", "6", "7"]);
+    }
+    for (const l of [...DEGREE_EAR_LADDER.levels, ...MELODY_EAR_LADDER.levels])
+      expect(sanitizeEarOptions({ degrees: l.options.degrees }).degrees).toEqual(l.options.degrees);
   });
 });
 

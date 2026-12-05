@@ -54,6 +54,10 @@ export interface ModeDeps {
     progressionLadder: LadderPickView;
     /** The intervals drill's level picker */
     intervalLadder: LadderPickView;
+    /** The scale-degree drill's level picker */
+    degreeLadder: LadderPickView;
+    /** The melody drill's level picker */
+    melodyLadder: LadderPickView;
     /** The sampled piano the chord-quality drill can play its chords on */
     piano: PianoSound;
     degreePad: DegreePadView;

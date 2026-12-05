@@ -4,11 +4,14 @@
 // Shown on the scale-degree circle, not the staff: each new drone first plays the degrees on offer, root to octave,
 // pinging each, and every note played pings its degree, green or red. Rounds, replays and Stop/Start are the shared
 // ear-drill runner's (earDrill.ts); this adds the drone, its introduction and stopping while the window is away.
+// On the ladder (the default) its level sets the degrees; the ladder is the shared ladder helper's (ladderDrill.ts).
 import type { TonePlayer } from "../audio/tones";
 import {
+  DEGREE_EAR_LADDER,
   degreeButtons,
   degreeNote,
   EAR_DEGREES,
+  offeredDegrees,
   makeEarPrompt,
   pickTonic,
   tonicMidi,
@@ -27,7 +30,9 @@ import type { DegreeCircleView } from "../views/degreeCircle";
 import type { DegreePadView } from "../views/degreePad";
 import type { ProgressStore } from "../progress/store";
 import { earDisplay, roundSummaryDisplay, type PracticeView } from "../views/practice";
-import { createEarDrill } from "./earDrill";
+import type { LadderPickView } from "../views/ladderPick";
+import { createEarDrill, type EarDrill } from "./earDrill";
+import { createLadderDrill, type LadderDrill } from "./ladderDrill";
 import { onPlayerInput, type AppStore, type Mode } from "./performance";
 import type { RoundVizView } from "../views/roundViz";
 
@@ -60,19 +65,23 @@ export function startEarTraining({
     roundViz: RoundVizView;
     /** Degree buttons to tap (left out in tests) */
     degreePad?: DegreePadView;
+    /** The level picker (left out in tests) */
+    degreeLadder?: LadderPickView;
   };
   recorder?: Recorder;
   history?: Promise<ProgressStore> | null;
   rng?: Rng;
 }): Mode {
   const options = () => store.getState().settings.ear;
+  /** The degrees asked: on the ladder, its level's */
+  const offered = () => offeredDegrees(options());
   let keys = keyRotation(pickTonic(rng, options().tonic));
   const tonic = () => keys.key;
 
   /** The next prompt: in the same key, or a new one (when the tonic is random and this key has had its turn) */
   function newPrompt(previous?: EarPrompt): EarPrompt {
     keys = rotateKey(keys, options().tonic, (choice, before) => pickTonic(rng, choice, before));
-    return makeEarPrompt(rng, tonic(), options().degrees, previous);
+    return makeEarPrompt(rng, tonic(), offered(), previous);
   }
 
   /** The key the drone is sounding in, if it is */
@@ -89,8 +98,8 @@ export function startEarTraining({
 
   /** The degrees on offer, root to octave (the root always, as the reference), as semitones above the tonic */
   function introSteps(): number[] {
-    const offered = EAR_DEGREES.filter(d => d.semitones > 0 && options().degrees.includes(d.id)).map(d => d.semitones);
-    return [0, ...offered, 12];
+    const steps = EAR_DEGREES.filter(d => d.semitones > 0 && offered().includes(d.id)).map(d => d.semitones);
+    return [0, ...steps, 12];
   }
 
   /** Sounds the prompt; when the drone is new (a new key, or just started), introduces the key first */
@@ -125,13 +134,24 @@ export function startEarTraining({
     droneKey = null;
   }
 
+  const ladder: LadderDrill = createLadderDrill({
+    ladder: DEGREE_EAR_LADDER,
+    enabled: () => options().degreeLadder,
+    level: () => options().degreeLevel,
+    counts: () => true,
+    setLevel: degreeLevel => store.dispatch({ type: "setEarOptions", options: { degreeLevel } }),
+    drill: (): EarDrill<unknown, unknown> => drill,
+    picker: views.degreeLadder,
+  });
+
   const drill = createEarDrill<EarPrompt, EarState, EarAction, EarOptions>(
     store,
     views,
     {
       drill: "ear",
       options: s => s.settings.ear,
-      setup: () => `degrees:${options().degrees.join(",")}`,
+      setup: () => `degrees:${offered().join(",")}`,
+      ladder: () => (options().degreeLadder ? { id: DEGREE_EAR_LADDER.id, level: options().degreeLevel } : null),
       initial: initialNotePractice(newPrompt()),
       reduce: reduceNotePractice,
       nextPrompt: newPrompt,
@@ -139,19 +159,23 @@ export function startEarTraining({
       freshPrompt(o, before, previous) {
         if (o.tonic !== before.tonic) keys = keyRotation(pickTonic(rng, o.tonic, tonic()));
         keys = countInKey(keys);
-        return makeEarPrompt(rng, tonic(), o.degrees, previous);
+        return makeEarPrompt(rng, tonic(), offeredDegrees(o), previous);
       },
       nextPromptMs: NEXT_PROMPT_MS,
-      record: (s, answered, ms) => earDrillBody(s.prompt, options().degrees, answered, s.missed, ms),
+      record: (s, answered, ms) => earDrillBody(s.prompt, offered(), answered, s.missed, ms),
       sound,
       // The note again, not the introduction
       replay: s => views.tones.play(s.prompt.note),
       silence,
-      display: earDisplay,
-      summaryDisplay: summary => roundSummaryDisplay(summary, "Scale degrees"),
-      rendered() {
-        views.degrees.render(options().degrees);
-        views.degreePad?.show(degreeButtons(tonicMidi(tonic()), options().degrees, false));
+      display: (s, blocked, running) => ladder.playing(earDisplay(s, blocked, running)),
+      summaryDisplay(summary) {
+        const d = ladder.summary(summary, roundSummaryDisplay(summary, "Scale degrees"));
+        return { ...d, skipLabel: ladder.nextLabel() };
+      },
+      rendered(_s, { summary }) {
+        views.degrees.render(offered());
+        views.degreePad?.show(degreeButtons(tonicMidi(tonic()), offered(), false));
+        ladder.rendered(summary);
       },
       judged(a, now) {
         if (a.type === "play")
@@ -201,6 +225,7 @@ export function startEarTraining({
       window.removeEventListener("blur", away);
       window.removeEventListener("focus", back);
       document.removeEventListener("visibilitychange", onVisibility);
+      ladder.stop();
       offInput();
       offDegreeKeys();
       views.degreePad?.show(null);
@@ -208,7 +233,8 @@ export function startEarTraining({
     },
     skip() {
       pausedAway = false;
-      drill.skip();
+      if (ladder.showingSummary()) ladder.nextRound();
+      else drill.skip();
     },
     replay: drill.replay,
     toggleRunning() {

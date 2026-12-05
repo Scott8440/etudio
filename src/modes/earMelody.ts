@@ -2,13 +2,16 @@
 // note waits on its step and the melody plays again a second later. With a random tonic the key changes every
 // PROMPTS_PER_KEY melodies. Stop silences everything and ignores played notes; Start plays the melody again.
 // Rounds, replays and Stop/Start are the shared ear-drill runner's (earDrill.ts); this sounds the melody and draws it.
+// On the ladder (the default) its level sets the degrees and the length (the shared ladder helper, ladderDrill.ts).
 import type { PianoSound } from "../audio/piano";
 import type { TonePlayer } from "../audio/tones";
 import {
   degreeButtons,
   initialMelody,
   makeMelodyPrompt,
+  MELODY_EAR_LADDER,
   pickTonic,
+  playedMelody,
   reduceMelody,
   tonicMidi,
   type EarOptions,
@@ -25,7 +28,9 @@ import type { ProgressStore } from "../progress/store";
 import { earMelodyDisplay, roundSummaryDisplay, type PracticeView } from "../views/practice";
 import type { StaffView } from "../views/staff";
 import type { DegreePadView } from "../views/degreePad";
-import { createEarDrill } from "./earDrill";
+import type { LadderPickView } from "../views/ladderPick";
+import { createEarDrill, type EarDrill } from "./earDrill";
+import { createLadderDrill, type LadderDrill } from "./ladderDrill";
 import { createPerformanceDrawer, onPlayerInput, type AppStore, type Mode } from "./performance";
 import type { RoundVizView } from "../views/roundViz";
 
@@ -53,19 +58,23 @@ export function startEarMelody({
     piano?: PianoSound;
     /** Degree buttons to tap (left out in tests) */
     degreePad?: DegreePadView;
+    /** The level picker (left out in tests) */
+    melodyLadder?: LadderPickView;
   };
   recorder?: Recorder;
   history?: Promise<ProgressStore> | null;
   rng?: Rng;
 }): Mode {
   const options = () => store.getState().settings.ear;
+  /** The degrees and length played: on the ladder, its level's */
+  const played = () => playedMelody(options());
   let keys = keyRotation(pickTonic(rng, options().tonic));
 
   /** The next melody: in the same key, or a new one (when the tonic is random and this key has had its turn) */
   function newPrompt(previous?: MelodyPrompt): MelodyPrompt {
     keys = rotateKey(keys, options().tonic, (choice, before) => pickTonic(rng, choice, before));
-    const o = options();
-    return makeMelodyPrompt(rng, keys.key, o.degrees, o.melodyLength, previous);
+    const m = played();
+    return makeMelodyPrompt(rng, keys.key, m.degrees, m.length, previous);
   }
 
   let stopped = false;
@@ -95,31 +104,47 @@ export function startEarMelody({
     );
   }
 
+  const ladder: LadderDrill = createLadderDrill({
+    ladder: MELODY_EAR_LADDER,
+    enabled: () => options().melodyLadder,
+    level: () => options().melodyLevel,
+    counts: () => true,
+    setLevel: melodyLevel => store.dispatch({ type: "setEarOptions", options: { melodyLevel } }),
+    drill: (): EarDrill<unknown, unknown> => drill,
+    picker: views.melodyLadder,
+  });
+
   const drill = createEarDrill<MelodyPrompt, MelodyState, MelodyAction, EarOptions>(
     store,
     views,
     {
       drill: "melody",
       options: s => s.settings.ear,
-      setup: () => `length:${options().melodyLength};degrees:${options().degrees.join(",")}`,
+      setup: () => `length:${played().length};degrees:${played().degrees.join(",")}`,
+      ladder: () => (options().melodyLadder ? { id: MELODY_EAR_LADDER.id, level: options().melodyLevel } : null),
       initial: initialMelody(newPrompt()),
       reduce: reduceMelody,
       nextPrompt: newPrompt,
       freshPrompt(o, before, previous) {
         if (o.tonic !== before.tonic) keys = keyRotation(pickTonic(rng, o.tonic, keys.key));
         keys = countInKey(keys);
-        return makeMelodyPrompt(rng, keys.key, o.degrees, o.melodyLength, previous);
+        const m = playedMelody(o);
+        return makeMelodyPrompt(rng, keys.key, m.degrees, m.length, previous);
       },
       nextPromptMs: NEXT_PROMPT_MS,
-      record: (s, answered, ms) => melodyDrillBody(s.prompt, options().degrees, answered, s.missed, ms),
+      record: (s, answered, ms) => melodyDrillBody(s.prompt, played().degrees, answered, s.missed, ms),
       sound,
       silence: cut,
-      display: (s, blocked, running) => earMelodyDisplay(s, options().degrees, blocked, running),
-      summaryDisplay: summary => roundSummaryDisplay(summary, "Melodies"),
+      display: (s, blocked, running) => ladder.playing(earMelodyDisplay(s, played().degrees, blocked, running)),
+      summaryDisplay(summary) {
+        const d = ladder.summary(summary, roundSummaryDisplay(summary, "Melodies"));
+        return { ...d, skipLabel: ladder.nextLabel() };
+      },
       // The drawer only redraws by itself on input; the melody and its key change here
-      rendered() {
+      rendered(_s, { summary }) {
         drawer.schedule();
-        views.degreePad?.show(degreeButtons(tonicMidi(keys.key), options().degrees, true));
+        views.degreePad?.show(degreeButtons(tonicMidi(keys.key), played().degrees, true));
+        ladder.rendered(summary);
       },
     },
     recorder,
@@ -149,12 +174,13 @@ export function startEarMelody({
   return {
     stop() {
       stopped = true;
+      ladder.stop();
       offInput();
       views.degreePad?.show(null);
       drawer.stop();
       drill.stop();
     },
-    skip: drill.skip,
+    skip: () => (ladder.showingSummary() ? ladder.nextRound() : drill.skip()),
     replay: drill.replay,
     toggleRunning: drill.toggleRunning,
   };

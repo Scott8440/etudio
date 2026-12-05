@@ -7,6 +7,7 @@
 import { requireKey, chromaOf, KEY_MAJORS } from "../theory";
 import { answeredRight, answeredWrong, movedOn, type Judged, type MoveOn } from "./judging";
 import { pickKey, PROMPTS_PER_KEY } from "./keyRotation";
+import type { Ladder } from "./ladders";
 import type { NotePracticeAction, NotePracticeState, NotePrompt } from "./notePractice";
 import { pick, randomInt, type Rng } from "./random";
 
@@ -53,14 +54,68 @@ export const EAR_TONICS: readonly string[] = ["random", ...KEY_MAJORS];
 export const MELODY_LENGTHS: readonly number[] = [2, 3, 4, 5, 6, 8];
 export const DEFAULT_MELODY_LENGTH = 3;
 
-/** Shared by both ear-training modes; `melodyLength` and `melodySound` are for melodies only */
+/** Shared by both ear-training modes; the `melody*` ones are for melodies only. `degrees` and `melodyLength` are the
+ *  free choice: on a ladder its level sets them (they wait, kept, for free choice) */
 export interface EarOptions {
   tonic: string;
   degrees: readonly string[];
   melodyLength: number;
   /** What melodies play on: the sampled piano (the default) or the simple tone */
   melodySound: "simple" | "piano";
+  /** Scale degrees: climb DEGREE_EAR_LADDER (its level sets the degrees) */
+  degreeLadder: boolean;
+  /** Its level (0-based); the mode keeps it to the levels unlocked */
+  degreeLevel: number;
+  /** Melodies: climb MELODY_EAR_LADDER (its level sets the degrees and the length) */
+  melodyLadder: boolean;
+  melodyLevel: number;
 }
+
+const UP_TO_5 = ["1", "2", "3", "4", "5"],
+  UP_TO_6 = [...UP_TO_5, "6"],
+  ALL_DEGREES = [...UP_TO_6, "7"];
+
+/** Scale degrees: from 1 and 5, a degree at a time, the most stable first */
+export const DEGREE_EAR_LADDER: Ladder<{ degrees: readonly string[] }> = {
+  id: "degreeEar.1",
+  levels: [
+    { name: "Degrees 1 and 5", options: { degrees: ["1", "5"] } },
+    { name: "Add 3", options: { degrees: ["1", "3", "5"] } },
+    { name: "Add 4", options: { degrees: ["1", "3", "4", "5"] } },
+    { name: "Add 2", options: { degrees: UP_TO_5 } },
+    { name: "Add 6", options: { degrees: UP_TO_6 } },
+    { name: "Add 7: the whole scale", options: { degrees: ALL_DEGREES } },
+  ],
+};
+
+/** Melodies: more degrees, then longer melodies; each new set of degrees starts short again */
+export const MELODY_EAR_LADDER: Ladder<{ degrees: readonly string[]; length: number }> = {
+  id: "melodyEar.1",
+  levels: [
+    { name: "Degrees 1, 3 and 5, 3 notes", options: { degrees: ["1", "3", "5"], length: 3 } },
+    { name: "Degrees 1, 3 and 5, 4 notes", options: { degrees: ["1", "3", "5"], length: 4 } },
+    { name: "Degrees 1 to 5, 3 notes", options: { degrees: UP_TO_5, length: 3 } },
+    { name: "Degrees 1 to 5, 4 notes", options: { degrees: UP_TO_5, length: 4 } },
+    { name: "Add 6, 4 notes", options: { degrees: UP_TO_6, length: 4 } },
+    { name: "Whole scale, 4 notes", options: { degrees: ALL_DEGREES, length: 4 } },
+    { name: "Whole scale, 5 notes", options: { degrees: ALL_DEGREES, length: 5 } },
+    { name: "Whole scale, 6 notes", options: { degrees: ALL_DEGREES, length: 6 } },
+    { name: "Whole scale, 8 notes", options: { degrees: ALL_DEGREES, length: 8 } },
+  ],
+};
+
+/** The degrees asked for scale degrees: on the ladder, its level's; otherwise the player's own choice */
+export const offeredDegrees = (o: EarOptions): readonly string[] =>
+  o.degreeLadder ? (DEGREE_EAR_LADDER.levels[o.degreeLevel] ?? DEGREE_EAR_LADDER.levels[0]).options.degrees : o.degrees;
+
+/** The degrees and length melodies use: on the ladder, its level's; otherwise the player's own choice */
+export function playedMelody(o: EarOptions): { degrees: readonly string[]; length: number } {
+  if (!o.melodyLadder) return { degrees: o.degrees, length: o.melodyLength };
+  return (MELODY_EAR_LADDER.levels[o.melodyLevel] ?? MELODY_EAR_LADDER.levels[0]).options;
+}
+
+const sanitizeLevel = (level: unknown, levels: number) =>
+  typeof level === "number" && Number.isInteger(level) ? Math.min(Math.max(level, 0), levels - 1) : 0;
 
 /** Keeps known degrees, in scale order; falls back to the defaults if nothing is left. */
 export function sanitizeEarDegrees(ids: readonly unknown[]): string[] {
@@ -77,6 +132,11 @@ export function sanitizeEarOptions(raw: unknown): EarOptions {
       ? (o.melodyLength as number)
       : DEFAULT_MELODY_LENGTH,
     melodySound: o.melodySound === "simple" ? "simple" : "piano",
+    // Options saved before the ladders existed start on them (the old degrees and length are kept for free choice)
+    degreeLadder: o.degreeLadder !== false,
+    degreeLevel: sanitizeLevel(o.degreeLevel, DEGREE_EAR_LADDER.levels.length),
+    melodyLadder: o.melodyLadder !== false,
+    melodyLevel: sanitizeLevel(o.melodyLevel, MELODY_EAR_LADDER.levels.length),
   };
 }
 

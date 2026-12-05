@@ -235,6 +235,17 @@ export function bindControls(store: AppStore) {
     s => s.ear.tonic,
     tonic => ({ type: "setEarOptions", options: { tonic } }),
   );
+  // Ear training, scale degrees and melodies: each on its ladder or free choice
+  bindSelect(
+    $("earDegreeLadder"),
+    s => (s.ear.degreeLadder ? "ladder" : "free"),
+    v => ({ type: "setEarOptions", options: { degreeLadder: v === "ladder" } }),
+  );
+  bindSelect(
+    $("melodyLadder"),
+    s => (s.ear.melodyLadder ? "ladder" : "free"),
+    v => ({ type: "setEarOptions", options: { melodyLadder: v === "ladder" } }),
+  );
   bindSelect(
     $("earChordLadder"),
     s => (s.earChords.ladder ? "ladder" : "free"),
@@ -504,7 +515,14 @@ export function showControls(state: AppState) {
   // On the ladder its level decides the types and voicing; with free choice the player does
   $("earChordLevelPick").hidden = !s.earChords.ladder;
   $("earChordVoicingPick").hidden = $("earChordFilters").hidden = s.earChords.ladder;
-  $("melodyLengthPick").hidden = $("melodySoundPick").hidden = view !== "earMelody";
+  $("melodySoundPick").hidden = $("melodyLadderPick").hidden = view !== "earMelody";
+  $("earDegreeLadderPick").hidden = view !== "ear";
+  // On a ladder its level decides the degrees (and a melody's length); with free choice the player does
+  const onLadder = view === "earMelody" ? s.ear.melodyLadder : s.ear.degreeLadder;
+  $("earDegreeLevelPick").hidden = view !== "ear" || !s.ear.degreeLadder;
+  $("melodyLevelPick").hidden = view !== "earMelody" || !s.ear.melodyLadder;
+  $("melodyLengthPick").hidden = view !== "earMelody" || s.ear.melodyLadder;
+  $("earFilters").hidden = onLadder;
   $("earTonicLabel").textContent = view === "earMelody" ? "Key" : "Drone";
   const used = new Set<ExerciseOption>(ex.ids.flatMap(e => PRESCRIPTIVE[e].options));
   // A routine sets each item's key and moves through them itself

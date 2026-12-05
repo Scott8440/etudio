@@ -95,6 +95,8 @@ modePicker.render(store.getState().settings.mode);
 store.subscribe(s => modePicker.render(s.settings.mode));
 const progressionLadderPick = createLadderPick($<HTMLSelectElement>("earProgLevel"));
 const intervalLadderPick = createLadderPick($<HTMLSelectElement>("earIntervalLevel"));
+const degreeLadderPick = createLadderPick($<HTMLSelectElement>("earDegreeLevel"));
+const melodyLadderPick = createLadderPick($<HTMLSelectElement>("melodyLevel"));
 // Its taps are answers, never MIDI-mapped keys, so they skip the mapper
 const degreePad = createDegreePad($("degreePad"), event => store.dispatch({ type: "input", event }));
 const referenceView = createReferenceView($("referenceView"), $("main"));
@@ -159,6 +161,8 @@ const modeDeps: ModeDeps = {
     ladder: ladderPick,
     progressionLadder: progressionLadderPick,
     intervalLadder: intervalLadderPick,
+    degreeLadder: degreeLadderPick,
+    melodyLadder: melodyLadderPick,
     // Its own player (so turning the footer's Piano sound off doesn't cut a prompt off), sharing the samples
     piano: createPianoSound(),
     degreePad,

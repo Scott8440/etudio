@@ -839,6 +839,10 @@ body.midiMapping [data-midi-map].midiWaiting {
   color: var(--muted);
   letter-spacing: 0;
 }
+/* Under a row of steps (melodies) it needs room of its own */
+#practicePrompt .seqRow + .ladderLine {
+  margin-top: 14px;
+}
 .roundLadder {
   font-family: system-ui, sans-serif;
   margin-top: 10px;
