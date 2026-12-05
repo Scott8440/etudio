@@ -3,7 +3,6 @@
 import "./style.css";
 import { setUpCalibration } from "./app/calibration";
 import { bindControls, showControls } from "./app/controls";
-import { bindPanelStyle } from "./app/panelStyle";
 import { loadExcerpts } from "./app/excerpts";
 import { $, onPress } from "./app/dom";
 import { openHistory } from "./app/history";
@@ -64,7 +63,6 @@ const segments = createSegments(document);
 store.subscribe((s, prev) => {
   if (s.settings !== prev.settings) segments.sync();
 });
-bindPanelStyle($("panelStyleBtn"));
 const history = openHistory(deviceId(), () => mode.refresh?.());
 
 /* ---------------------------------------------------------------

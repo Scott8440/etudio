@@ -1511,9 +1511,8 @@ label.opt input {
 }
 
 /* ---------------------------------------------------------------
-   The practice panel's new look (body.polished, the footer's "New panel look", src/app/panelStyle.ts): the settings
-   in a card of their own as a grid of fields, short choices as segmented buttons (src/views/segmented.ts), checkboxes
-   as switches, and the panel's buttons as an action bar with icons. Off, the panel looks as it did.
+   The practice panel: the settings in a card of their own as a grid of fields, short choices as segmented buttons
+   (src/views/segmented.ts), checkboxes as switches, and the panel's buttons as an action bar with icons.
    --------------------------------------------------------------- */
 :root {
   --field: #23272e;
@@ -1524,24 +1523,17 @@ label.opt input {
   --icon-restart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M3 8a5 5 0 1 0 1.6-3.7'/%3E%3Cpath d='M3 2.5v3h3' stroke-linejoin='round'/%3E%3C/svg%3E");
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%238d919b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E");
 }
-.settingsHead,
-.seg {
-  display: none;
-}
-body:not(.polished) #practiceSettings {
-  display: contents;
-}
-body.polished select[data-seg] {
+select[data-seg] {
   display: none;
 }
 
 /* A long panel (the metronome's options) scrolls inside the card instead of spilling out of it */
-body.polished #chordCard {
+#chordCard {
   justify-content: safe center;
   overflow-y: auto;
 }
 /* The settings card */
-body.polished #practiceSettings {
+#practiceSettings {
   flex: none;
   margin-top: 22px;
   padding: 12px 16px 16px;
@@ -1553,10 +1545,10 @@ body.polished #practiceSettings {
   gap: 12px;
 }
 /* Nothing to set in this mode: no card */
-body.polished #practiceSettings:not(:has(> :not([hidden], .settingsHead))) {
+#practiceSettings:not(:has(> :not([hidden], .settingsHead))) {
   display: none;
 }
-body.polished .settingsHead {
+.settingsHead {
   display: block;
   font-size: 11px;
   font-weight: 600;
@@ -1564,20 +1556,20 @@ body.polished .settingsHead {
   text-transform: uppercase;
   color: var(--muted);
 }
-body.polished :is(#chordOptions, #exerciseOptions, #routineOptions, #earOptions, #readingOptions),
-body.polished :is(#earChordOptions, #earIntervalOptions, #earProgOptions, #theoryOptions) {
+:is(#chordOptions, #exerciseOptions, #routineOptions, #earOptions, #readingOptions),
+:is(#earChordOptions, #earIntervalOptions, #earProgOptions, #theoryOptions) {
   margin-top: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
   gap: 12px 16px;
   align-items: end;
 }
-body.polished .metronomeOptions,
-body.polished #metronomeDetails {
+.metronomeOptions,
+#metronomeDetails {
   display: contents;
 }
 /* A field: its name above, the control below at full width */
-body.polished #practiceSettings .pick {
+#practiceSettings .pick {
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -1586,13 +1578,13 @@ body.polished #practiceSettings .pick {
   font-size: 12px;
   color: var(--muted);
 }
-body.polished #practiceSettings [data-option="progression"] {
+#practiceSettings [data-option="progression"] {
   grid-column: 1 / -1;
 }
-body.polished #practiceSettings .pick:has(select[data-seg="wide"]) {
+#practiceSettings .pick:has(select[data-seg="wide"]) {
   grid-column: 1 / -1;
 }
-body.polished #practiceSettings :is(.pick select, .pick input[type="number"]) {
+#practiceSettings :is(.pick select, .pick input[type="number"]) {
   width: 100%;
   min-width: 0;
   height: 34px;
@@ -1607,7 +1599,7 @@ body.polished #practiceSettings :is(.pick select, .pick input[type="number"]) {
     border-color 0.12s,
     box-shadow 0.12s;
 }
-body.polished #practiceSettings .pick select {
+#practiceSettings .pick select {
   appearance: none;
   padding-right: 30px;
   background-image: var(--chevron);
@@ -1618,18 +1610,18 @@ body.polished #practiceSettings .pick select {
   cursor: pointer;
 }
 @media (hover: hover) {
-  body.polished #practiceSettings :is(.pick select, .pick input[type="number"]):hover {
+  #practiceSettings :is(.pick select, .pick input[type="number"]):hover {
     border-color: #4a505a;
   }
 }
-body.polished #practiceSettings :is(.pick select, .pick input[type="number"], .seg button):focus-visible {
+#practiceSettings :is(.pick select, .pick input[type="number"], .seg button):focus-visible {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px rgba(232, 180, 76, 0.25);
 }
 
 /* Segmented buttons */
-body.polished .seg {
+.seg {
   display: flex;
   gap: 2px;
   height: 34px;
@@ -1638,7 +1630,7 @@ body.polished .seg {
   border-radius: 9px;
   background: #16181c;
 }
-body.polished .seg button {
+.seg button {
   flex: 1 1 0;
   min-width: 0;
   padding: 0 8px;
@@ -1655,24 +1647,24 @@ body.polished .seg button {
     color 0.12s;
 }
 @media (hover: hover) {
-  body.polished .seg button:hover {
+  .seg button:hover {
     color: var(--text);
   }
 }
-body.polished .seg button.on {
+.seg button.on {
   background: #353b45;
   color: var(--text);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 /* Checkboxes as switches */
-body.polished #practiceSettings label.opt {
+#practiceSettings label.opt {
   height: 34px;
   gap: 10px;
   font-size: 14px;
   color: var(--text);
 }
-body.polished #practiceSettings label.opt input {
+#practiceSettings label.opt input {
   appearance: none;
   flex: none;
   position: relative;
@@ -1684,7 +1676,7 @@ body.polished #practiceSettings label.opt input {
   cursor: pointer;
   transition: background 0.15s;
 }
-body.polished #practiceSettings label.opt input::before {
+#practiceSettings label.opt input::before {
   content: "";
   position: absolute;
   top: 2px;
@@ -1695,34 +1687,34 @@ body.polished #practiceSettings label.opt input::before {
   background: #cfccc4;
   transition: transform 0.15s;
 }
-body.polished #practiceSettings label.opt input:checked {
+#practiceSettings label.opt input:checked {
   background: var(--accent);
 }
-body.polished #practiceSettings label.opt input:checked::before {
+#practiceSettings label.opt input:checked::before {
   transform: translateX(14px);
   background: #fff;
 }
-body.polished #practiceSettings label.opt input:focus-visible {
+#practiceSettings label.opt input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 /* The metronome switch starts its own row, its details following it */
-body.polished .metronomeOptions > label.opt {
+.metronomeOptions > label.opt {
   grid-column-start: 1;
 }
-body.polished #outputLatencyNote {
+#outputLatencyNote {
   grid-column: 1 / -1;
 }
 
 /* Filters: a disclosure row across the card */
-body.polished #practiceSettings details {
+#practiceSettings details {
   grid-column: 1 / -1;
   margin-top: 0;
   border: 1px solid var(--field-line);
   border-radius: 8px;
   background: var(--field);
 }
-body.polished #practiceSettings summary {
+#practiceSettings summary {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1731,10 +1723,10 @@ body.polished #practiceSettings summary {
   font-size: 13px;
   color: var(--text);
 }
-body.polished #practiceSettings summary::-webkit-details-marker {
+#practiceSettings summary::-webkit-details-marker {
   display: none;
 }
-body.polished #practiceSettings summary::before {
+#practiceSettings summary::before {
   content: "";
   width: 12px;
   height: 12px;
@@ -1743,21 +1735,21 @@ body.polished #practiceSettings summary::before {
   transform: rotate(-90deg);
   transition: transform 0.15s;
 }
-body.polished #practiceSettings details[open] summary::before {
+#practiceSettings details[open] summary::before {
   transform: none;
 }
-body.polished #practiceSettings details > div {
+#practiceSettings details > div {
   margin: 0;
   padding: 4px 12px 12px;
 }
 
 /* The action bar: Replay, Stop/Start, Skip, and the score on the right */
-body.polished #practiceFooter {
+#practiceFooter {
   margin-top: 22px;
   gap: 10px;
   flex-wrap: wrap;
 }
-body.polished :is(#practiceFooter button, #routineRestart, #calibrate) {
+:is(#practiceFooter button, #routineRestart, #calibrate) {
   height: 36px;
   display: inline-flex;
   align-items: center;
@@ -1775,27 +1767,27 @@ body.polished :is(#practiceFooter button, #routineRestart, #calibrate) {
     border-color 0.12s;
 }
 @media (hover: hover) {
-  body.polished :is(#practiceFooter button, #routineRestart, #calibrate):hover {
+  :is(#practiceFooter button, #routineRestart, #calibrate):hover {
     background: #2e333b;
     border-color: #4a505a;
   }
 }
-body.polished :is(#practiceFooter button, #routineRestart):active {
+:is(#practiceFooter button, #routineRestart):active {
   transform: translateY(1px);
 }
 /* Hearing it again is what the ear modes are about: Replay and Start stand out */
-body.polished :is(#practiceReplay, #practiceStop[data-label="Start"]) {
+:is(#practiceReplay, #practiceStop[data-label="Start"]) {
   background: rgba(232, 180, 76, 0.14);
   border-color: rgba(232, 180, 76, 0.45);
   color: var(--accent);
 }
 @media (hover: hover) {
-  body.polished :is(#practiceReplay, #practiceStop[data-label="Start"]):hover {
+  :is(#practiceReplay, #practiceStop[data-label="Start"]):hover {
     background: rgba(232, 180, 76, 0.22);
     border-color: var(--accent);
   }
 }
-body.polished :is(#practiceReplay, #practiceStop, #practiceSkip, #routineRestart)::before {
+:is(#practiceReplay, #practiceStop, #practiceSkip, #routineRestart)::before {
   content: "";
   width: 14px;
   height: 14px;
@@ -1803,17 +1795,17 @@ body.polished :is(#practiceReplay, #practiceStop, #practiceSkip, #routineRestart
   background: currentColor;
   mask: var(--icon-skip) no-repeat center / contain;
 }
-body.polished #practiceReplay::before,
-body.polished #practiceStop[data-label="Start"]::before {
+#practiceReplay::before,
+#practiceStop[data-label="Start"]::before {
   mask-image: var(--icon-play);
 }
-body.polished #practiceStop::before {
+#practiceStop::before {
   mask-image: var(--icon-stop);
 }
-body.polished #routineRestart::before {
+#routineRestart::before {
   mask-image: var(--icon-restart);
 }
-body.polished #practiceScore {
+#practiceScore {
   order: 99;
   margin-left: auto;
   padding: 4px 12px;
@@ -1823,11 +1815,11 @@ body.polished #practiceScore {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
-body.polished #practiceScore:empty {
+#practiceScore:empty {
   display: none;
 }
-body.polished #routineRestart,
-body.polished #calibrate {
+#routineRestart,
+#calibrate {
   align-self: end;
   justify-self: start;
 }
@@ -1846,12 +1838,12 @@ body.polished #calibrate {
 }
 /* Phones: a row of many choices wraps rather than cutting its names short */
 @media (max-width: 760px) {
-  body.polished .seg {
+  .seg {
     flex-wrap: wrap;
     height: auto;
     min-height: 34px;
   }
-  body.polished .seg button {
+  .seg button {
     flex: 1 0 auto;
     min-height: 26px;
   }
