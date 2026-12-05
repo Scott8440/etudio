@@ -34,7 +34,7 @@ server of our own and no telemetry.
 npm install
 npm run dev        # Vite dev server
 npm run build      # typecheck, then write dist/chord-display.html
-npm test           # Vitest: 578 tests (54 voicings) should pass
+npm test           # Vitest: 579 tests (54 voicings) should pass
 npm run typecheck
 npm run format     # Prettier, rewriting files; format:check only reports
 ```
@@ -114,6 +114,9 @@ Layers that only talk through data. Read the file before changing a layer; this 
   id and a menu item. Routines (`routines.ts` `ROUTINES`) are curated data pointing into `PRESCRIPTIVE`; items set only
   their key, every other option comes from the player's exercise settings. `PROGRESSIONS` (`progressions.ts`) is
   likewise a shared list with deliberately no user selector.
+- **Exercise staff octave** (`src/views/exerciseRow.ts`): a run's notes sit in the octave its first note set; before
+  that, single-note exercises are drawn in the octave (C to B) of the player's last run or routine item (`inOctaveOf`),
+  so routines don't jump staves from key to key; with nothing played yet, between G3 and C6.
 - **Hands together** (`handsTogetherExercise` in `src/exercises/scales.ts`; scale practice's `hands` option, "one" by
   default; the old `handsTogether` and `chromatic` mode ids and run records map to scales; option `scale` picks the
   key's scale or chromatic, and routines always use the key's): scales with both hands, parallel an octave apart or contrary from a shared tonic (each hand's minor form by its

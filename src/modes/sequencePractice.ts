@@ -43,11 +43,13 @@ export function startSequencePractice({
   const build = () => PRESCRIPTIVE[id].build(store.getState().settings.exercise);
   let state: SequenceState = initialSequence(build(), heldNotes(store.getState()), timingGrid(store.getState()));
   // The staff shows the notes to play, a page at a time, in the exercise's key (exercises never use the header key)
+  /** Where the player last played (a run's base pitch), to draw the next run there before it starts */
+  let lastAnchor: number | null = null;
   const drawer = createPerformanceDrawer(
     store,
     views,
     () => buildKey(state.exercise.keyValue),
-    () => exerciseRow(state),
+    () => exerciseRow(state, lastAnchor),
   );
 
   /** The key just finished (shown until the next one starts), and the keys played this session */
@@ -78,6 +80,7 @@ export function startSequencePractice({
     const prev = state;
     state = reduceSequence(state, action);
     if (state === prev) return;
+    if (state.anchor != null) lastAnchor = state.anchor;
     // A finished run always has its result
     if (state.status === "done" && prev.status !== "done" && state.result) {
       const { result } = state,

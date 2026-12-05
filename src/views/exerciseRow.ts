@@ -1,6 +1,8 @@
 // The notes an exercise expects, for the staff: a page of steps at a time (the page with the step being played),
 // played steps green, the current one amber (red after a wrong attempt). Note steps sit in the octave the run is
-// played in once it's begun, else in one near the staves; chord steps in root position, close, above their root.
+// played in once it's begun; before that, in the octave the player last played in (the last run, or the routine's
+// last item), so a routine doesn't jump between staves from key to key; failing that, near the staves. Chord steps
+// in root position, close, above their root.
 // Staves: a hands-together step puts the left hand's note on the bass staff and the right hand's on the treble (a note
 // both hands share on both); a chord, played by one hand, stays on one staff; single notes split at middle C.
 import { Interval, Note } from "tonal";
@@ -14,12 +16,18 @@ export const PAGE_STEPS = 16;
 const BOTTOM = 55,
   TOP = 84;
 
-/** Where the base pitch class sits: the run's octave, or the one keeping the exercise between BOTTOM and TOP */
-function anchorOf(state: SequenceState): number {
+/** The pitch class `pc` in the same octave (C to B) as the note `near`: C4 then G gives G4, as a player keeping
+ *  each key's scale in one octave plays it */
+export const inOctaveOf = (pc: number, near: number) => Math.floor(near / 12) * 12 + pc;
+
+/** Where the base pitch class sits: the run's octave; else, for single notes, the octave the player last played in
+ *  (`near`, the base pitch of their last run); else the octave keeping the exercise between BOTTOM and TOP */
+function anchorOf(state: SequenceState, near: number | null): number {
   if (state.anchor != null) return state.anchor;
   const { basePc, steps } = state.exercise;
   // Both hands: around middle C, the left hand below it and the right above
   if (steps.some(s => s.kind === "notes")) return 60 + basePc - (basePc > 6 ? 12 : 0);
+  if (near != null && steps.some(s => s.kind === "note")) return inOctaveOf(basePc, near);
   const offsets = steps.flatMap(s => (s.kind === "note" ? [s.offset] : s.kind === "notes" ? s.offsets : []));
   const high = offsets.length ? Math.max(...offsets) : 12;
   let anchor = 60 + basePc;
@@ -55,9 +63,9 @@ function stepNotes(
   };
 }
 
-export function exerciseRow(state: SequenceState): StaffRow {
+export function exerciseRow(state: SequenceState, near: number | null = null): StaffRow {
   const { steps, basePc } = state.exercise;
-  const anchor = anchorOf(state);
+  const anchor = anchorOf(state, near);
   // The page with the step being played (the last page once the run is done)
   const current = Math.min(state.index, steps.length - 1);
   const from = Math.floor(current / PAGE_STEPS) * PAGE_STEPS;
