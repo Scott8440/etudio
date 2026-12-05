@@ -195,3 +195,33 @@ describe("the pages", () => {
     expect(modes.match(/<svg class="piano"/g)!.length).toBeGreaterThan(15);
   });
 });
+
+describe("the voicings page", () => {
+  const page = REFERENCE_PAGES.find(p => p.id === "voicings")!;
+  const text = (id: string) =>
+    page.sections
+      .find(s => s.id === id)!
+      .html.replace(/<svg.*?<\/svg>/g, "")
+      .replace(/<[^>]*>/g, " ")
+      .replace(/\s+/g, " ");
+
+  it("draws each voicing from the shapes chord practice judges, hands and all", () => {
+    // Drop 2 on Cmaj7, each form named by its top note; the dropped note in the left hand
+    for (const fact of ["root on top: left hand B, right hand E–G–C", "3rd on top: left hand C, right hand G–B–E"])
+      expect(text("drop2")).toContain(fact);
+    expect(text("drop2")).toContain("B𝄫 / E♭–G♭–C");
+    expect(text("drop3")).toContain("5th on top: left hand C, right hand B–E–G");
+    expect(text("drop24")).toContain("left hand E–B, right hand G–C");
+    // Rootless through ii–V–I: A, B, A
+    for (const fact of ["Dm7 A: left hand F–A–C–E", "G7 B: left hand F–A–B–E", "Cmaj7 A: left hand E–G–B–D"])
+      expect(text("rootless")).toContain(fact);
+    expect(text("so-what")).toContain("left hand D–G–C, right hand F–A");
+    expect(text("barron")).toContain("left hand C–G–D, right hand E♭–B♭–F");
+    expect(
+      page.sections
+        .map(s => s.html)
+        .join("")
+        .match(/<svg class="piano"/g)!.length,
+    ).toBeGreaterThan(15);
+  });
+});

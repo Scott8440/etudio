@@ -5,6 +5,7 @@ import { DIATONIC_CHORDS } from "./diatonicChords";
 import { MODES_PAGE } from "./modes";
 import { SCALES } from "./scales";
 import { SECONDARY_DOMINANTS } from "./secondaryDominants";
+import { VOICINGS_PAGE } from "./voicings";
 
 export interface ReferenceSection {
   /** Anchor, unique on its page */
@@ -30,4 +31,5 @@ export const REFERENCE_PAGES: readonly ReferencePage[] = [
   DIATONIC_CHORDS,
   SECONDARY_DOMINANTS,
   MODES_PAGE,
+  VOICINGS_PAGE,
 ];
