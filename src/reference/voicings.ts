@@ -119,16 +119,20 @@ const typesText = (voicing: string) =>
 const DROP_HEADINGS = ["Root on top", "3rd on top", "5th on top", "7th on top"];
 const DROP_NOTE = `<p>Notes on C, low to high, the left hand's before the slash. On sixth chords the sixth takes the seventh's place, so the last column has the 6th on top; on C7sus4 the 4th takes the 3rd's.</p>`;
 
-/** Close position Cmaj7 with the 3rd on top beside its drop 2: the same notes, the second from the top an octave lower */
+/** Each of Cmaj7's four close positions beside its drop 2, a row per top note: the same notes, the second from the
+ *  top an octave lower. The close position is the drop 2 form with its dropped note put back. */
 function closeAndDrop2(): string {
-  const close: VoicingForm = { label: "close position", tones: ["5P", "7M", "1P", "3M"], lh: 0 };
-  const drop2 = requireVoicing("drop2")
+  return requireVoicing("drop2")
     .forms("maj7")
-    .find(f => f.tones[f.tones.length - 1] === "3M")!;
-  return (
-    `<div class="refFigures">${formFigure("C", "maj7", "drop2", close, "close position")}` +
-    `${formFigure("C", "maj7", "drop2", drop2, "drop 2")}</div>`
-  );
+    .map(drop2 => {
+      const [dropped, ...kept] = drop2.tones;
+      const close: VoicingForm = { label: "", tones: [kept[0], kept[1], dropped, kept[2]], lh: 0 };
+      return (
+        `<div class="refFigures">${formFigure("C", "maj7", "drop2", close, `close, ${drop2.label}`)}` +
+        `${formFigure("C", "maj7", "drop2", drop2, `drop 2, ${drop2.label}`)}</div>`
+      );
+    })
+    .join("");
 }
 
 /** The rootless voicings through ii–V–I in C, A then B then A: each chord a small step from the last */
@@ -175,11 +179,11 @@ export const VOICINGS_PAGE: ReferencePage = {
       id: "drop2",
       title: "Drop 2",
       html: `
-<p>Start from a four-note chord in <b>close position</b>: all four notes within an octave, each the next chord tone up. Take the second note from the top and move it down an octave. The result is a <b>drop 2</b> voicing. The dropped note goes to the left hand and the other three stay in the right.</p>
+<p>A <b>drop 2</b> voicing is set by one choice: which chord tone is on top. Chord practice names its four forms that way, "3rd on top" and so on.</p>
+<p>With the top note chosen, the shape follows in one step: the chord tone just below the top note moves down an octave into the left hand, and the other two stay under the top note in the right hand. For Cmaj7 with E on top, the tone below E is C, so the left hand plays C and the right hand G–B–E.</p>
+<p>The name comes from the usual way of describing the same result. Start from the <b>close position</b> with that note on top: the four chord tones within one octave, each the next one up. There is only one close position for each top note, so nothing is left to choose. Then drop the second note from the top an octave. Here are all four for Cmaj7, each close position beside its drop 2:</p>
 ${closeAndDrop2()}
-<p>Close position chords are compact but sound crowded, especially low down. Dropping one note opens the chord to a span of more than an octave while keeping the right hand's shape easy to play.</p>
-<p>A four-note chord has four close positions, one with each chord tone on top, so drop 2 has four forms. Chord practice names them by the top note. Here they are on Cmaj7:</p>
-${formFigures("drop2", "C", "maj7")}
+<p>Close position chords are compact but sound crowded, especially low down. Dropping one note opens the chord to a span of more than an octave while the top note, often the melody, stays where it was.</p>
 <p>Drop 2 fits the sixth and seventh chords: ${esc(typesText("drop2"))}.</p>
 ${formTable("drop2", DROP_HEADINGS)}
 ${DROP_NOTE}`,
@@ -188,7 +192,7 @@ ${DROP_NOTE}`,
       id: "drop3",
       title: "Drop 3",
       html: `
-<p><b>Drop 3</b> is built the same way, but the note dropped an octave is the third from the top. The left hand's note sits further below the rest, so the voicing is wider than drop 2, and the right hand plays the top three notes with a gap between the lower two.</p>
+<p><b>Drop 3</b> is built the same way, from the close position with the chosen note on top, but the note dropped an octave is the third from the top (the chord tone two below the top note). The left hand's note sits further below the rest, so the voicing is wider than drop 2, and the right hand plays the top three notes with a gap between the lower two.</p>
 ${formFigures("drop3", "C", "maj7")}
 <p>It fits the same chords as drop 2: ${esc(typesText("drop3"))}. With the root dropped (the 5th on top form), the left hand has the root in the bass.</p>
 ${formTable("drop3", DROP_HEADINGS)}
@@ -198,7 +202,7 @@ ${DROP_NOTE}`,
       id: "drop24",
       title: "Drop 2 and 4",
       html: `
-<p><b>Drop 2 and 4</b> drops two notes from the close position, the second and the fourth from the top, each by an octave. The left hand plays those two notes and the right hand the other two, so each hand has two notes and the chord spreads over more than an octave.</p>
+<p><b>Drop 2 and 4</b> drops two notes from the close position with the chosen note on top, the second and the fourth from the top, each by an octave. The left hand plays those two notes and the right hand the other two, so each hand has two notes and the chord spreads over more than an octave.</p>
 ${formFigures("drop24", "C", "maj7")}
 <p>It fits the same chords: ${esc(typesText("drop24"))}.</p>
 ${formTable("drop24", DROP_HEADINGS)}
