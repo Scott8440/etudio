@@ -190,7 +190,7 @@ ${DROP_NOTE}`,
       html: `
 <p><b>Drop 3</b> is built the same way, but the note dropped an octave is the third from the top. The left hand's note sits further below the rest, so the voicing is wider than drop 2, and the right hand plays the top three notes with a gap between the lower two.</p>
 ${formFigures("drop3", "C", "maj7")}
-<p>It fits the same chords as drop 2: ${esc(typesText("drop3"))}. With the root dropped (the 5th on top form), the left hand has the root in the bass, which makes drop 3 useful when there is no bass player.</p>
+<p>It fits the same chords as drop 2: ${esc(typesText("drop3"))}. With the root dropped (the 5th on top form), the left hand has the root in the bass.</p>
 ${formTable("drop3", DROP_HEADINGS)}
 ${DROP_NOTE}`,
     },
@@ -198,7 +198,7 @@ ${DROP_NOTE}`,
       id: "drop24",
       title: "Drop 2 and 4",
       html: `
-<p><b>Drop 2 and 4</b> drops two notes from the close position, the second and the fourth from the top, each by an octave. The left hand plays those two notes and the right hand the other two, so each hand has two notes and the chord spreads over about two octaves.</p>
+<p><b>Drop 2 and 4</b> drops two notes from the close position, the second and the fourth from the top, each by an octave. The left hand plays those two notes and the right hand the other two, so each hand has two notes and the chord spreads over more than an octave.</p>
 ${formFigures("drop24", "C", "maj7")}
 <p>It fits the same chords: ${esc(typesText("drop24"))}.</p>
 ${formTable("drop24", DROP_HEADINGS)}
@@ -209,7 +209,7 @@ ${DROP_NOTE}`,
       title: "Rootless A and B",
       html: `
 <p><b>Rootless</b> voicings leave the root out. A bass player usually plays it, and without it the hand is free for the notes that give the chord its colour. Each voicing has four notes: the 3rd and the 7th, which decide the chord's quality, plus the 9th and the 5th. On a dominant seventh the 13th replaces the 5th. On a sixth chord the 6th takes the 7th's place.</p>
-<p>There are two forms. <b>Form A</b> has the 3rd at the bottom: 3, 5, 7, 9. <b>Form B</b> has the 7th at the bottom: 7, 9, 3, 5. Both are played by the left hand in the middle of the keyboard, as Bill Evans and many pianists after him did.</p>
+<p>There are two forms. <b>Form A</b> has the 3rd at the bottom: 3, 5, 7, 9. <b>Form B</b> has the 7th at the bottom: 7, 9, 3, 5. Both are usually played by the left hand around the middle of the keyboard, with the right hand free for the melody.</p>
 ${formFigures("rootless", "C", "maj7")}
 <p>Through a ii–V–I, alternating the forms keeps every note within a step of where it was. In C, Dm7 in form A, G7 in form B and Cmaj7 in form A:</p>
 ${twoFiveOne()}
@@ -221,9 +221,9 @@ ${formTable("rootless", ["A", "B"])}
       id: "so-what",
       title: "So What",
       html: `
-<p>The <b>So What</b> voicing is named after the Miles Davis tune "So What" (1959), whose two-chord answer to the bass line uses this shape. It is five notes: three perfect fourths stacked up from the root, then a major third on top. The left hand plays the root, 4th and ♭7, and the right hand the ♭3 and 5.</p>
+<p>The <b>So What</b> voicing is named after the Miles Davis tune "So What" (1959), whose two-chord answer to the bass line uses this shape. It is five notes: three perfect fourths stacked up from the root, then a major third on top. Teachers split it between the hands in different ways: the left hand on the root and 4th or on the root, 4th and ♭7, the right hand on the rest. Chord practice checks the notes, not which hand plays them.</p>
 ${single("soWhat", "D", "m7")}
-<p>It fits minor seventh chords (${esc(typesText("soWhat"))}). Built only from fourths, it sounds more open than a chord stacked in thirds. Because the shape is the same on every root, it can be moved up and down the keyboard in parallel, as in the tune.</p>`,
+<p>It fits minor seventh chords (${esc(typesText("soWhat"))}). Built mostly from fourths, it sounds more open than a chord stacked in thirds. Because the shape is the same on every root, it can be moved up and down the keyboard in parallel, as in the tune.</p>`,
     },
     {
       id: "barron",
@@ -231,7 +231,7 @@ ${single("soWhat", "D", "m7")}
       html: `
 <p>The <b>Kenny Barron</b> voicing, named after the pianist, is six notes for a minor chord: in the left hand the root, 5th and 9th, two perfect fifths stacked; in the right hand the ♭3, ♭7 and 11th, two more perfect fifths. Between the hands is a minor second, from the 9th up to the ♭3.</p>
 ${single("barron", "C", "m7")}
-<p>It fits minor seventh and minor ninth chords (${esc(typesText("barron"))}). With the 9th and 11th it sounds as a minor eleventh chord, and it spans more than two octaves, so it suits a solo pianist covering the whole range.</p>`,
+<p>It fits minor seventh and minor ninth chords (${esc(typesText("barron"))}). With the 9th and 11th it sounds as a minor eleventh chord, and it is usually chosen when the 11th, its top note, is the melody note.</p>`,
     },
     {
       id: "summary",
