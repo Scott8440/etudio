@@ -213,8 +213,12 @@ describe("the voicings page", () => {
     expect(text("drop3")).toContain("5th on top: left hand C, right hand B–E–G");
     expect(text("drop24")).toContain("left hand E–B, right hand G–C");
     // Rootless through ii–V–I: A, B, A
-    for (const fact of ["Dm7 A: left hand F–A–C–E", "G7 B: left hand F–A–B–E", "Cmaj7 A: left hand E–G–B–D"])
+    for (const fact of ["Dm7 A: F–A–C–E", "G7 B: F–A–B–E", "Cmaj7 A: E–G–B–D"])
       expect(text("rootless")).toContain(fact);
+    // Shells through ii–V–I, 7th on top, 3rd on top, 7th on top; root position as one close stack
+    for (const fact of ["Dm7 7th on top: D–F–C", "G7 3rd on top: G–F–B", "Cmaj7 7th on top: C–E–B"])
+      expect(text("shell")).toContain(fact);
+    expect(text("root-position")).toContain("C–E–G–B");
     expect(text("so-what")).toContain("left hand D–G–C, right hand F–A");
     expect(text("barron")).toContain("left hand C–G–D, right hand E♭–B♭–F");
     expect(

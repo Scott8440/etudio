@@ -34,7 +34,7 @@ server of our own and no telemetry.
 npm install
 npm run dev        # Vite dev server
 npm run build      # typecheck, then write dist/chord-display.html
-npm test           # Vitest: 598 tests (54 voicings) should pass
+npm test           # Vitest: 599 tests (54 voicings) should pass
 npm run typecheck
 npm run format     # Prettier, rewriting files; format:check only reports
 ```
@@ -105,7 +105,7 @@ Layers that only talk through data. Read the file before changing a layer; this 
   diminished triad's tritone gap can leave no tone that near: `stayCloseReach` then allows its nearest tone. The
   right chord played too far is a miss with its own feedback (`jumped`).
 - **Jazz voicings** (chord practice option Voicing, setting `chordVoicing`, "any" by default;
-  `src/exercises/voicings.ts`): drop 2, drop 3, drop 2 and 4 (sixth and seventh chords), rootless A/B (6, m6, maj7,
+  `src/exercises/voicings.ts`): root position (close, triads too), shells (1-3-7 or 1-7-3, sixth and seventh chords but not m7♭5/dim7, whose shells are m7's and m6's), drop 2, drop 3, drop 2 and 4 (sixth and seventh chords), rootless A/B (6, m6, maj7,
   7, m7 and the ninths; a dominant's adds the 13th), So What and Kenny Barron (minor). A form is its tones low to
   high, each the nearest above the last, so it is one exact shape; judging (`isVoiced`, used instead of `isChord`)
   wants that shape in any octave, plus the root below where `rootBelow`. "Specific inversions" becomes "Specific

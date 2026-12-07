@@ -54,7 +54,7 @@ function dropForms(type: string, fromTop: readonly number[]): VoicingForm[] {
     }));
 }
 
-/** Rootless A (3rd at the bottom) and B (7th or 6th at the bottom), as in Bill Evans' left hand. Ninths share them. */
+/** Rootless A (3rd at the bottom) and B (7th or 6th at the bottom), played by the left hand. Ninths share them. */
 const ROOTLESS: Record<string, { a: string[]; b: string[] }> = {
   maj7: { a: ["3M", "5P", "7M", "9M"], b: ["7M", "9M", "3M", "5P"] },
   m7: { a: ["3m", "5P", "7m", "9M"], b: ["7m", "9M", "3m", "5P"] },
@@ -66,7 +66,42 @@ const ROOTLESS_OF: Record<string, string> = { maj9: "maj7", m9: "m7", "9": "7" }
 
 const single = (label: string, tones: string[], lh: number) => () => [{ label, tones, lh }];
 
+/** Root position, close: the chord's tones stacked from the root, each the next one up, all in one hand */
+function rootPositionForm(type: string): VoicingForm[] {
+  const tones = inversionTones(type).map(t => t.interval);
+  return [{ label: "", tones, lh: tones.length }];
+}
+
+/** Shells: root, 3rd and 7th (6th on a sixth chord) in the left hand, the 7th on top or the 3rd on top (a 10th) */
+function shellForms(type: string): VoicingForm[] {
+  const [root, third, , seventh] = inversionTones(type);
+  return [
+    {
+      label: `${DEGREE_NAMES[seventh.degree]} on top`,
+      tones: [root.interval, third.interval, seventh.interval],
+      lh: 3,
+    },
+    { label: `${DEGREE_NAMES[third.degree]} on top`, tones: [root.interval, seventh.interval, third.interval], lh: 3 },
+  ];
+}
+
 export const VOICINGS: readonly Voicing[] = [
+  {
+    id: "rootPosition",
+    name: "Root position",
+    about: "the chord's tones stacked in thirds from the root, as close as they go (C E G B)",
+    types: ["M", "m", "dim", "aug", "sus2", "sus4", ...FOUR_TONE_TYPES],
+    rootBelow: false,
+    forms: rootPositionForm,
+  },
+  {
+    id: "shell",
+    name: "Shell",
+    about: "root, 3rd and 7th (6th on sixth chords) in the left hand, the 7th or the 3rd on top; no 5th",
+    types: ["6", "m6", "maj7", "7", "m7", "mMaj7"],
+    rootBelow: false,
+    forms: shellForms,
+  },
   {
     id: "drop2",
     name: "Drop 2",

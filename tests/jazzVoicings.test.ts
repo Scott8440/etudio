@@ -47,6 +47,24 @@ describe("forms", () => {
     ).toEqual(["root on top", "3rd on top", "5th on top", "7th on top"]);
   });
 
+  it("root position and shells", () => {
+    expect(names(chord("C", 0, "maj7", "rootPosition"))).toEqual(["C E G B"]);
+    expect(names(chord("D", 2, "sus4", "rootPosition"))).toEqual(["D G A"]);
+    expect(names(chord("C", 0, "7", "shell"))).toEqual(["C E Bb", "C Bb E"]);
+    expect(names(chord("A", 9, "m6", "shell"))).toEqual(["A C F#", "A F# C"]);
+    expect(
+      requireVoicing("shell")
+        .forms("m6")
+        .map(f => f.label),
+    ).toEqual(["6th on top", "3rd on top"]);
+    const shell = chord("C", 0, "7", "shell");
+    expect(isVoiced([36, 46, 52], shell)).toBe(true); // C2 B♭2 E3
+    expect(isVoiced([36, 40, 46], shell)).toBe(true); // C2 E2 B♭2
+    expect(isVoiced([36, 40, 43, 46], shell)).toBe(false); // with the 5th
+    expect(isVoiced([60, 64, 67, 71], chord("C", 0, "maj7", "rootPosition"))).toBe(true);
+    expect(isVoiced([48, 64, 67, 71], chord("C", 0, "maj7", "rootPosition"))).toBe(false); // spread
+  });
+
   it("rootless A and B, So What and Kenny Barron", () => {
     expect(names(chord("C", 0, "7", "rootless"))).toEqual(["E A Bb D", "Bb D E A"]);
     expect(names(chord("D", 2, "m9", "rootless"))).toEqual(["F A C E", "C E F A"]);

@@ -50,14 +50,21 @@ const notesText = (tones: readonly PlacedTone[]) => tones.map(t => t.note).join(
 function handsText(tones: readonly PlacedTone[]): string {
   const lh = tones.filter(t => t.lh),
     rh = tones.filter(t => !t.lh);
-  return [lh.length && `left hand ${notesText(lh)}`, rh.length && `right hand ${notesText(rh)}`]
-    .filter(Boolean)
-    .join(", ");
+  if (!lh.length || !rh.length) return notesText(tones);
+  return [`left hand ${notesText(lh)}`, `right hand ${notesText(rh)}`].filter(Boolean).join(", ");
 }
 
 /** One form on a keyboard: each key named, its degree under it; the caption gives the hands */
-function formFigure(root: string, type: string, voicing: string, form: VoicingForm, title = form.label): string {
-  const tones = placeForm(root, form);
+function formFigure(
+  root: string,
+  type: string,
+  voicing: string,
+  form: VoicingForm,
+  title = form.label,
+  /** The lowest note is the first at or above this (C3 by default) */
+  from = 48,
+): string {
+  const tones = placeForm(root, form, from);
   const lowest = tones[0].midi,
     highest = tones[tones.length - 1].midi;
   const keys: MarkedKey[] = tones.map(t => ({
@@ -135,6 +142,15 @@ function closeAndDrop2(): string {
     .join("");
 }
 
+/** Shells through ii–V–I in C, alternating 7th on top and 3rd on top so the top voice moves by a step or not at all */
+function shellTwoFiveOne(): string {
+  const v = requireVoicing("shell");
+  // G7 from G2, under the others, as a hand would play it
+  const chord = (root: string, type: string, form: number, from = 48) =>
+    formFigure(root, type, "shell", v.forms(type)[form], undefined, from);
+  return `<div class="refFigures">${chord("D", "m7", 0)}${chord("G", "7", 1, 43)}${chord("C", "maj7", 0)}</div>`;
+}
+
 /** The rootless voicings through ii–V–I in C, A then B then A: each chord a small step from the last */
 function twoFiveOne(): string {
   const v = requireVoicing("rootless");
@@ -172,9 +188,37 @@ export const VOICINGS_PAGE: ReferencePage = {
   id: "voicings",
   title: "Jazz voicings",
   intro: `
-<p>A <b>voicing</b> is a particular way of arranging a chord's notes: which notes are played, in which order, and how far apart. The voicings on this page are standard shapes in jazz piano. Chord practice can ask for any of them with its Voicing option.</p>
+<p>A <b>voicing</b> is a particular way of arranging a chord's notes: which notes are played, in which order, and how far apart. The voicings on this page are standard shapes in jazz piano, from the plain root position and the left-hand shell to the wider drop and rootless voicings. Chord practice can ask for any of them with its Voicing option.</p>
 <p>Each voicing is an exact shape. Chord practice accepts it in any octave, but the order of the notes and the distances between them have to match. Where the table at the end says so, the left hand may also add the root below the voicing, at any distance.</p>`,
   sections: [
+    {
+      id: "root-position",
+      title: "Root position",
+      html: `
+<p>The plainest voicing is <b>root position</b> in close position: the root at the bottom and each chord tone the next one up, all within an octave. It is how chords are first written out, and the starting point the other voicings on this page are described from.</p>
+${formFigures("rootPosition", "C", "maj7")}
+<p>Chord practice's Root position voicing asks for exactly this stack, in any octave: C–E–G–B for Cmaj7, not C–G–B–E. Without a voicing, chord practice takes the chord in any spacing; with Specific inversions it asks for a bass note, and still takes any spacing above it.</p>
+<p>It fits the triads (${esc(
+        requireVoicing("rootPosition")
+          .types.slice(0, 6)
+          .map(t => symbolOf("C", t))
+          .join(", "),
+      )}) and the sixth and seventh chords.</p>
+${formTable("rootPosition", ["Notes, low to high"])}`,
+    },
+    {
+      id: "shell",
+      title: "Shell voicings",
+      html: `
+<p>A <b>shell</b> voicing keeps only the root, the 3rd and the 7th. The 3rd and 7th decide the chord's quality, and the 5th adds little, so it is left out. On a sixth chord the 6th takes the 7th's place. Shells are usually played by the left hand, under a melody or chords in the right.</p>
+<p>There are two forms: root, 3rd, 7th, with the <b>7th on top</b>, and root, 7th, 3rd, with the <b>3rd on top</b> (a tenth above the root).</p>
+${formFigures("shell", "C", "maj7")}
+<p>Alternating the two forms keeps the hand in one place. Through a ii–V–I in C: Dm7 with the 7th on top, G7 with the 3rd on top, Cmaj7 with the 7th on top. The top note goes C, B, B, and the middle note F, F, E.</p>
+${shellTwoFiveOne()}
+<p>Shells fit ${esc(typesText("shell"))}. Half-diminished and diminished sevenths are left out: without their 5th, a Cm7♭5 shell is the same as Cm7's, and a Cdim7 shell the same as Cm6's.</p>
+${formTable("shell", ["7th on top", "3rd on top"])}
+<p>Notes on C, low to high. On sixth chords the first column has the 6th on top.</p>`,
+    },
     {
       id: "drop2",
       title: "Drop 2",
