@@ -179,7 +179,7 @@ function summaryTable(): string {
     );
   }).join("");
   return (
-    `<div class="refTableWrap"><table class="refTable"><thead><tr><th>Voicing</th><th>Chords</th><th>Forms</th>` +
+    `<div class="refTableWrap"><table class="refTable refWrap"><thead><tr><th>Voicing</th><th>Chords</th><th>Forms</th>` +
     `<th>Root below</th></tr></thead><tbody>${rows}</tbody></table></div>`
   );
 }

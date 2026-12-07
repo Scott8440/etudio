@@ -2349,6 +2349,12 @@ main:has(#referenceView:not([hidden])) {
 .refTable tbody tr.picked td {
   background: #f6e2b0;
 }
+/* A table whose cells hold lists (the voicings summary): they wrap, so no column runs wide */
+.refTable.refWrap td:not(.sym) {
+  white-space: normal;
+  min-width: 7em;
+  max-width: 20em;
+}
 .refTable td.sym {
   font-weight: 600;
   background: #f0ebdf; /* the row's label, set apart from the cells beside it */
