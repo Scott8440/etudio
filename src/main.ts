@@ -5,6 +5,7 @@ import { setUpCalibration } from "./app/calibration";
 import { bindControls, showControls } from "./app/controls";
 import { loadExcerpts } from "./app/excerpts";
 import { $, onPress } from "./app/dom";
+import { loadItem, saveItem } from "./app/safeStorage";
 import { openHistory } from "./app/history";
 import { createMidiMapper } from "./app/midiMap";
 import { bindPianoSound } from "./app/piano";
@@ -68,6 +69,8 @@ const history = openHistory(deviceId(), () => mode.refresh?.());
 /* ---------------------------------------------------------------
    Views
    --------------------------------------------------------------- */
+// The MIDI input picked last, offered again after a reload; it connects only when Connect is pressed
+const MIDI_INPUT_KEY = "chordDisplay.midiInput";
 const header = createHeaderView(
   {
     statusDot: $("statusDot"),
@@ -77,7 +80,14 @@ const header = createHeaderView(
     pedal: $("pedal"),
     kbdOct: $("kbdOct"),
   },
-  (id, on) => midi.setEnabled(id, on),
+  {
+    remembered: loadItem(MIDI_INPUT_KEY),
+    connect: id => {
+      saveItem(MIDI_INPUT_KEY, id);
+      midi.connect(id);
+    },
+    disconnect: () => midi.disconnect(),
+  },
 );
 store.subscribe(s => header.setPedal(pedalDown(s.perf)));
 

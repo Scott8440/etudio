@@ -34,7 +34,7 @@ server of our own and no telemetry.
 npm install
 npm run dev        # Vite dev server
 npm run build      # typecheck, then write dist/chord-display.html
-npm test           # Vitest: 599 tests (54 voicings) should pass
+npm test           # Vitest: 603 tests (54 voicings) should pass
 npm run typecheck
 npm run format     # Prettier, rewriting files; format:check only reports
 ```
@@ -55,7 +55,9 @@ Libraries: **tonal 6.5.1** for note, interval, key and scale primitives only (ch
 Layers that only talk through data. Read the file before changing a layer; this is the map.
 - **Input** (`src/input/`): sources emit the `InputEvent` union (`events.ts`): note-on/off with source and channel,
   pedal, `allNotesOff`, `panic`. `time` is the originating event's `timeStamp` (performance.now() clock), never handler
-  time. `midi.ts` (pure `parseMidiMessage` + the Web MIDI source), `keyboard.ts` (computer keys, source `"kbd"`),
+  time. `midi.ts` (pure `parseMidiMessage` + the Web MIDI source, which lists the inputs but opens one only when the player
+  picks it in the header and presses Connect, never by itself when it appears; the last pick is preselected after a
+  reload, saved in `chordDisplay.midiInput`, but still waits for Connect), `keyboard.ts` (computer keys, source `"kbd"`),
   `degreeKeys.ts` (number keys as scale degrees, source `"deg"`), `keys.ts` (`isTypingOrModified`: every computer-key
   handler starts with it).
 - **State** (`src/state/`, no DOM): `performance.ts` (pure reducer: held notes per `source:channel`, pedal-sustained

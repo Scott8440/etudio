@@ -87,6 +87,7 @@ header h1 {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
+  align-items: center;
 }
 .chip {
   display: inline-flex;
@@ -103,9 +104,6 @@ header h1 {
 .chip input {
   margin: 0;
   accent-color: var(--accent);
-}
-.chip.off {
-  color: var(--muted);
 }
 .spacer {
   flex: 1;

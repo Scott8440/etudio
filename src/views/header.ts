@@ -1,5 +1,5 @@
-// Header and footer controls: MIDI status and input chips, pedal light, key selector, keyboard octave.
-import type { MidiInputInfo, MidiStatus } from "../input/midi";
+// Header and footer controls: MIDI status, input picker and Connect button, pedal light, key selector, keyboard octave.
+import type { MidiStatus } from "../input/midi";
 import { KEY_MAJORS, KEY_MINORS, prettyAcc } from "../theory";
 
 export interface HeaderView {
@@ -7,7 +7,6 @@ export interface HeaderView {
   setPedal(down: boolean): void;
   setOctave(octave: number): void;
 }
-
 export function createHeaderView(
   els: {
     statusDot: HTMLElement;
@@ -17,32 +16,53 @@ export function createHeaderView(
     pedal: HTMLElement;
     kbdOct: HTMLElement;
   },
-  onToggleInput: (id: string, on: boolean) => void,
+  midi: {
+    /** The input picked last time, chosen in the list when it's there (but not connected) */
+    remembered: string | null;
+    connect(id: string): void;
+    disconnect(): void;
+  },
 ): HeaderView {
   const setStatus = (kind: string, text: string) => {
     els.statusDot.className = "dot " + kind;
     els.statusText.textContent = text;
   };
 
-  const renderInputs = (inputs: MidiInputInfo[]) => {
-    els.inputs.innerHTML = "";
-    for (const input of inputs) {
-      const label = document.createElement("label");
-      label.className = "chip" + (input.enabled ? "" : " off");
-      const cb = document.createElement("input");
-      cb.type = "checkbox";
-      cb.checked = input.enabled;
-      cb.onchange = () => {
-        label.classList.toggle("off", !cb.checked);
-        onToggleInput(input.id, cb.checked);
-      };
-      label.append(cb, document.createTextNode(input.name));
-      els.inputs.append(label);
-    }
+  // The input picker: a list of the inputs and a Connect / Disconnect button
+  const select = document.createElement("select");
+  select.id = "midiInput";
+  select.title = "MIDI input";
+  const button = document.createElement("button");
+  button.id = "midiConnect";
+  const picker = document.createElement("label");
+  picker.className = "pick";
+  picker.append(select);
+  els.inputs.append(picker, button);
+  els.inputs.hidden = true;
+  let wanted = midi.remembered; // the input chosen in the list
+  let connected: string | null = null;
+  let busy = false;
+
+  const updateButton = () => {
+    const showingConnected = connected !== null && select.value === connected;
+    button.textContent = busy ? "Connecting…" : showingConnected ? "Disconnect" : "Connect";
+    button.disabled = busy || (!showingConnected && !select.value);
+    button.title = showingConnected ? "Stop listening to this input" : "Listen to the chosen MIDI input";
+  };
+  select.onchange = () => {
+    select.blur();
+    wanted = select.value || null;
+    updateButton();
+  };
+  button.onclick = () => {
+    button.blur();
+    if (connected !== null && select.value === connected) midi.disconnect();
+    else if (select.value) midi.connect(select.value);
   };
 
   return {
     showMidiStatus(status) {
+      if (status.kind !== "ready") els.inputs.hidden = true;
       switch (status.kind) {
         case "requesting":
           setStatus("", "Requesting MIDI access…");
@@ -60,12 +80,31 @@ export function createHeaderView(
           els.retry.hidden = false;
           break;
         case "ready": {
-          renderInputs(status.inputs);
-          const count = status.inputs.length;
-          setStatus(
-            count ? "ok" : "",
-            count ? `${count} input${count > 1 ? "s" : ""}` : "No MIDI inputs found — plug one in",
-          );
+          const { inputs } = status;
+          connected = status.connected;
+          busy = status.connecting !== null;
+          const choice = status.connecting ?? connected ?? wanted;
+          select.innerHTML = "";
+          const none = document.createElement("option");
+          none.value = "";
+          none.textContent = inputs.length ? "Choose a MIDI input…" : "No MIDI inputs";
+          select.append(none);
+          for (const input of inputs) {
+            const o = document.createElement("option");
+            o.value = input.id;
+            o.textContent = input.name;
+            select.append(o);
+          }
+          select.value = inputs.some(i => i.id === choice) ? (choice as string) : "";
+          select.disabled = busy;
+          els.inputs.hidden = false;
+          updateButton();
+          const name = (id: string | null) => inputs.find(i => i.id === id)?.name ?? "MIDI input";
+          if (connected) setStatus("ok", `Connected: ${name(connected)}`);
+          else if (busy) setStatus("", `Connecting to ${name(status.connecting)}…`);
+          else if (status.problem) setStatus("err", status.problem);
+          else if (!inputs.length) setStatus("err", "No MIDI inputs found — plug one in");
+          else setStatus("err", "Not connected: choose a MIDI input and press Connect");
           break;
         }
       }
