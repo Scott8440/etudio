@@ -69,8 +69,12 @@ const history = openHistory(deviceId(), () => mode.refresh?.());
 /* ---------------------------------------------------------------
    Views
    --------------------------------------------------------------- */
-// The MIDI input picked last, offered again after a reload; it connects only when Connect is pressed
-const MIDI_INPUT_KEY = "chordDisplay.midiInput";
+// The MIDI input picked last, by name (Chrome's ids change with the order of the list); Connect goes to it
+const MIDI_INPUT_KEY = "chordDisplay.midiInputName";
+const rememberedInput = () => {
+  const name = loadItem(MIDI_INPUT_KEY);
+  return name ? { id: "", name } : null;
+};
 const header = createHeaderView(
   {
     statusDot: $("statusDot"),
@@ -81,10 +85,10 @@ const header = createHeaderView(
     kbdOct: $("kbdOct"),
   },
   {
-    remembered: loadItem(MIDI_INPUT_KEY),
-    connect: id => {
-      saveItem(MIDI_INPUT_KEY, id);
-      midi.connect(id);
+    remembered: rememberedInput(),
+    connect: want => {
+      if (want) saveItem(MIDI_INPUT_KEY, want.name);
+      midi.connect(want);
     },
     disconnect: () => midi.disconnect(),
   },
@@ -248,8 +252,7 @@ onPress("routineRestart", () => mode.restart?.());
 $("panic").onclick = panic;
 $("retry").onclick = () => {
   $("retry").hidden = true;
-  header.showMidiStatus({ kind: "requesting" });
-  midi.start();
+  midi.connect(rememberedInput());
 };
 
 midi.start();

@@ -1,7 +1,7 @@
-// Web MIDI input source. Access only lists the inputs; one is opened (connected) only when the player picks it and
-// presses Connect, never by itself when it appears. Opening a port can take it from another app (on Windows a port
-// is held by one app at a time), hence the explicit step.
+// Web MIDI input source. Nothing is asked for until the player presses Connect: asking is enough for Chrome to take
+// every free MIDI port, which on Windows locks other apps out of them (see midiAccess.ts). Disconnect gives them back.
 import type { Emit, InputEvent } from "./events";
+import { openMidiSession, type MidiSession } from "./midiAccess";
 
 /** Turns one raw MIDI message into an input event, or null for messages we ignore. */
 export function parseMidiMessage(data: ArrayLike<number>, time: number, source: string): InputEvent | null {
@@ -27,8 +27,10 @@ export interface MidiInputInfo {
 }
 
 export type MidiStatus =
-  | { kind: "requesting" }
   | { kind: "unsupported" }
+  /** No MIDI access held, so other apps can use every port; `problem` is why the last connection failed or ended */
+  | { kind: "off"; problem?: string }
+  | { kind: "requesting" }
   | { kind: "denied"; framed: boolean }
   | {
       kind: "ready";
@@ -37,106 +39,136 @@ export type MidiStatus =
       connected: string | null;
       /** An input being opened */
       connecting: string | null;
-      /** Why the last connection failed or ended, if it did */
-      problem?: string;
+      /** The input asked for wasn't there */
+      missing: boolean;
     };
 
 export interface MidiSource {
-  /** Asks for MIDI access (again, after a denial) and lists the inputs; connects to none. */
-  start(): Promise<void>;
-  /** Opens this input and listens to it, closing any other. */
-  connect(id: string): Promise<void>;
-  /** Closes the connected input, releasing its notes. */
+  /** Reports whether MIDI can be used here; asks for nothing. */
+  start(): void;
+  /** Asks for MIDI access if it isn't held, then listens to this input, closing any other. With null, or an input that
+   *  isn't there, only lists the inputs. */
+  connect(want: MidiInputInfo | null): Promise<void>;
+  /** Releases the input's notes and gives up MIDI access, so other apps can use the ports. */
   disconnect(): void;
 }
 
-export function createMidiSource(emit: Emit, onStatus: (status: MidiStatus) => void): MidiSource {
-  let access: MIDIAccess | null = null;
+export function createMidiSource(
+  emit: Emit,
+  onStatus: (status: MidiStatus) => void,
+  openSession: () => Promise<MidiSession> = openMidiSession,
+): MidiSource {
+  let session: MidiSession | null = null;
   let connected: MIDIInput | null = null;
   let connecting: string | null = null;
-  let attempt = 0; // counts connects and disconnects, so an open that finishes late knows it's been overtaken
-  let problem: string | undefined;
+  let missing = false;
+  let attempt = 0; // counts connects and disconnects, so one that finishes late knows it's been overtaken
 
   const nameOf = (input: MIDIInput) => input.name || "MIDI input";
 
-  function report() {
-    if (!access) return;
-    const inputs: MidiInputInfo[] = [];
-    for (const input of access.inputs.values())
-      if (input.state === "connected") inputs.push({ id: input.id, name: nameOf(input) });
-    onStatus({ kind: "ready", inputs, connected: connected?.id ?? null, connecting, problem });
+  /** The input with this id and name, or else this name: Chrome's ids are only places in the list ("input-0"), so an
+   *  id from before can belong to another input now. */
+  function find(access: MIDIAccess, want: MidiInputInfo) {
+    const named = [...access.inputs.values()].filter(i => i.state === "connected" && nameOf(i) === want.name);
+    return named.find(i => i.id === want.id) ?? named[0];
   }
 
-  function release(input: MIDIInput) {
+  function report() {
+    if (!session) return;
+    const inputs: MidiInputInfo[] = [];
+    for (const input of session.access.inputs.values())
+      if (input.state === "connected") inputs.push({ id: input.id, name: nameOf(input) });
+    onStatus({ kind: "ready", inputs, connected: connected?.id ?? null, connecting, missing });
+  }
+
+  function release() {
+    if (!connected) return;
+    const input = connected;
+    connected = null;
     input.onmidimessage = null;
     input.close().catch(() => {});
     emit({ type: "allNotesOff", time: performance.now(), source: input.id });
   }
 
-  function onStateChange() {
-    // The connected input was unplugged: drop it, and don't take it back by itself when it returns
-    if (connected && connected.state !== "connected") {
-      problem = `${nameOf(connected)} was disconnected`;
-      release(connected);
-      connected = null;
+  function turnOff(problem?: string) {
+    attempt++;
+    release();
+    connecting = null;
+    missing = false;
+    if (session) {
+      session.access.onstatechange = null;
+      session.end();
+      session = null;
     }
-    report();
+    onStatus({ kind: "off", problem });
+  }
+
+  function onStateChange() {
+    // The connected input was unplugged: let go of the rest too, and don't take it back by itself when it returns
+    if (connected && connected.state !== "connected") turnOff(`${nameOf(connected)} was disconnected`);
+    else report();
   }
 
   return {
-    async start() {
-      if (!navigator.requestMIDIAccess) {
-        onStatus({ kind: "unsupported" });
+    start() {
+      if (!navigator.requestMIDIAccess) onStatus({ kind: "unsupported" });
+      else onStatus({ kind: "off" });
+    },
+    async connect(want) {
+      if (!navigator.requestMIDIAccess) return;
+      const mine = ++attempt;
+      if (!session) {
+        onStatus({ kind: "requesting" });
+        let opened: MidiSession;
+        try {
+          opened = await openSession();
+        } catch {
+          if (mine === attempt) onStatus({ kind: "denied", framed: window.top !== window });
+          return;
+        }
+        // Disconnect, or Connect again, while the browser asked
+        if (mine !== attempt) {
+          opened.end();
+          return;
+        }
+        session = opened;
+        session.access.onstatechange = onStateChange;
+      }
+      const { access, pageTime } = session;
+      const input = want ? find(access, want) : undefined;
+      connecting = null;
+      missing = want !== null && !input;
+      if (input && input === connected) {
+        report();
         return;
       }
-      try {
-        access = await navigator.requestMIDIAccess({ sysex: false });
-        access.onstatechange = onStateChange;
+      release();
+      if (!input) {
         report();
-      } catch {
-        onStatus({ kind: "denied", framed: window.top !== window });
+        return;
       }
-    },
-    async connect(id) {
-      const input = access?.inputs.get(id);
-      if (!input || input.state !== "connected" || connected?.id === id) return;
-      const mine = ++attempt;
-      if (connected) release(connected);
-      connected = null;
-      connecting = id;
-      problem = undefined;
+      connecting = input.id;
       report();
       try {
         await input.open();
       } catch {
-        if (mine === attempt) {
-          connecting = null;
-          problem = `Couldn't open ${nameOf(input)}: another app may be using it`;
-          report();
-        }
+        if (mine === attempt) turnOff(`Couldn't open ${nameOf(input)}: another app may be using it`);
         return;
       }
       // Another input was picked, or Disconnect pressed, while it opened
       if (mine !== attempt) {
-        if (connecting !== id) input.close().catch(() => {});
+        if (connecting !== input.id) input.close().catch(() => {});
         return;
       }
       connecting = null;
       connected = input;
       input.onmidimessage = e => {
         if (connected !== input || !e.data) return;
-        const event = parseMidiMessage(e.data, e.timeStamp, input.id);
+        const event = parseMidiMessage(e.data, pageTime(e.timeStamp), input.id);
         if (event) emit(event);
       };
       report();
     },
-    disconnect() {
-      attempt++;
-      connecting = null;
-      problem = undefined;
-      if (connected) release(connected);
-      connected = null;
-      report();
-    },
+    disconnect: () => turnOff(),
   };
 }

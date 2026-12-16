@@ -59,77 +59,108 @@ function fakeMidi(names: string[]) {
       }),
     });
   names.forEach(add);
-  vi.stubGlobal("navigator", { requestMIDIAccess: async () => access });
-  return { access, inputs, add };
+  vi.stubGlobal("navigator", { requestMIDIAccess: () => {} });
+  const end = vi.fn();
+  // The frame's clock started 1000 ms after the page's
+  const openSession = vi.fn(async () => ({ access, pageTime: (t: number) => t + 1000, end }));
+  return { access, inputs, add, end, openSession };
 }
 
 describe("createMidiSource", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  const setUp = async (names: string[]) => {
+  const setUp = (names: string[]) => {
     const fake = fakeMidi(names);
     const events: InputEvent[] = [];
     const statuses: MidiStatus[] = [];
     const midi = createMidiSource(
       e => events.push(e),
       s => statuses.push(s),
+      fake.openSession,
     );
-    await midi.start();
-    const last = () => statuses[statuses.length - 1] as Extract<MidiStatus, { kind: "ready" }>;
-    return { ...fake, midi, events, last };
+    midi.start();
+    return { ...fake, midi, events, last: () => statuses[statuses.length - 1] };
   };
 
-  it("lists inputs without opening any, also when one appears later", async () => {
-    const { inputs, access, add, last } = await setUp(["a"]);
-    expect(last()).toMatchObject({ inputs: [{ id: "a", name: "a" }], connected: null });
+  it("asks for no MIDI access until Connect is pressed", async () => {
+    const { midi, openSession, last } = setUp(["a"]);
+    expect(openSession).not.toHaveBeenCalled();
+    expect(last()).toMatchObject({ kind: "off" });
+    await midi.connect({ id: "a", name: "a" });
+    expect(openSession).toHaveBeenCalledTimes(1);
+    expect(last()).toMatchObject({ kind: "ready", connected: "a" });
+  });
+
+  it("lists the inputs without opening any when none is chosen or the chosen one is missing", async () => {
+    const { inputs, access, add, midi, last } = setUp(["a"]);
+    await midi.connect(null);
+    expect(last()).toMatchObject({ inputs: [{ id: "a", name: "a" }], connected: null, missing: false });
+    await midi.connect({ id: "a", name: "gone" });
+    expect(last()).toMatchObject({ connected: null, missing: true });
     add("b");
     access.onstatechange();
-    expect(last().inputs.map(i => i.id)).toEqual(["a", "b"]);
-    expect(last().connected).toBe(null);
-    for (const input of inputs.values()) {
-      expect(input.open).not.toHaveBeenCalled();
-      expect(input.onmidimessage).toBe(null);
-    }
+    expect(last()).toMatchObject({ inputs: [{ id: "a" }, { id: "b" }], connected: null });
+    for (const input of inputs.values()) expect(input.open).not.toHaveBeenCalled();
   });
 
-  it("opens an input only on connect, and switches or disconnects cleanly", async () => {
-    const { inputs, midi, events, last } = await setUp(["a", "b"]);
-    await midi.connect("a");
-    expect(inputs.get("a").opened).toBe(true);
-    expect(last().connected).toBe("a");
-    inputs.get("a").onmidimessage({ data: [0x90, 60, 80], timeStamp: 5 });
-    expect(events.at(-1)).toMatchObject({ type: "noteOn", note: 60, source: "a" });
+  it("goes by name when the ids have moved", async () => {
+    const { inputs, midi, last } = setUp(["input-0", "input-1"]);
+    inputs.get("input-0").name = "keyboard";
+    inputs.get("input-1").name = "loop";
+    await midi.connect({ id: "input-0", name: "loop" });
+    expect(last()).toMatchObject({ connected: "input-1" });
+    expect(inputs.get("input-0").open).not.toHaveBeenCalled();
+  });
 
-    await midi.connect("b");
+  it("reports notes on the page's clock", async () => {
+    const { inputs, midi, events } = setUp(["a"]);
+    await midi.connect({ id: "a", name: "a" });
+    inputs.get("a").onmidimessage({ data: [0x90, 60, 80], timeStamp: 5 });
+    expect(events.at(-1)).toMatchObject({ type: "noteOn", note: 60, source: "a", time: 1005 });
+  });
+
+  it("switches inputs, and gives up MIDI access on disconnect", async () => {
+    const { inputs, midi, events, end, openSession, last } = setUp(["a", "b"]);
+    await midi.connect({ id: "a", name: "a" });
+    await midi.connect({ id: "b", name: "b" });
     expect(inputs.get("a").opened).toBe(false);
-    expect(inputs.get("a").onmidimessage).toBe(null);
     expect(events.at(-1)).toMatchObject({ type: "allNotesOff", source: "a" });
-    expect(last().connected).toBe("b");
+    expect(last()).toMatchObject({ connected: "b" });
+    expect(end).not.toHaveBeenCalled();
 
     midi.disconnect();
-    expect(inputs.get("b").opened).toBe(false);
-    expect(last().connected).toBe(null);
+    expect(events.at(-1)).toMatchObject({ type: "allNotesOff", source: "b" });
+    expect(end).toHaveBeenCalledTimes(1);
+    expect(last()).toMatchObject({ kind: "off" });
+
+    await midi.connect({ id: "b", name: "b" });
+    expect(openSession).toHaveBeenCalledTimes(2);
+    expect(last()).toMatchObject({ connected: "b" });
   });
 
-  it("drops an unplugged input and doesn't reconnect when it returns", async () => {
-    const { inputs, access, midi, last } = await setUp(["a"]);
-    await midi.connect("a");
+  it("gives access back when Disconnect comes while the browser is still asking", async () => {
+    const { midi, end, last } = setUp(["a"]);
+    const connecting = midi.connect({ id: "a", name: "a" });
+    midi.disconnect();
+    await connecting;
+    expect(end).toHaveBeenCalledTimes(1);
+    expect(last()).toMatchObject({ kind: "off" });
+  });
+
+  it("lets go of MIDI when the input is unplugged or can't be opened", async () => {
+    const { inputs, access, midi, end, last } = setUp(["a"]);
+    await midi.connect({ id: "a", name: "a" });
     inputs.get("a").state = "disconnected";
     access.onstatechange();
-    expect(last()).toMatchObject({ connected: null, inputs: [], problem: "a was disconnected" });
-    inputs.get("a").state = "connected";
-    access.onstatechange();
-    expect(last().connected).toBe(null);
-    expect(inputs.get("a").open).toHaveBeenCalledTimes(1);
-  });
+    expect(last()).toEqual({ kind: "off", problem: "a was disconnected" });
+    expect(end).toHaveBeenCalledTimes(1);
 
-  it("says so when an input can't be opened", async () => {
-    const { inputs, midi, last } = await setUp(["a"]);
+    inputs.get("a").state = "connected";
     inputs.get("a").open = async () => {
       throw new Error("in use");
     };
-    await midi.connect("a");
-    expect(last().connected).toBe(null);
-    expect(last().problem).toMatch(/another app/);
+    await midi.connect({ id: "a", name: "a" });
+    expect(last()).toMatchObject({ kind: "off", problem: expect.stringMatching(/another app/) });
+    expect(end).toHaveBeenCalledTimes(2);
   });
 });

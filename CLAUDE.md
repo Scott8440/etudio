@@ -55,9 +55,10 @@ Libraries: **tonal 6.5.1** for note, interval, key and scale primitives only (ch
 Layers that only talk through data. Read the file before changing a layer; this is the map.
 - **Input** (`src/input/`): sources emit the `InputEvent` union (`events.ts`): note-on/off with source and channel,
   pedal, `allNotesOff`, `panic`. `time` is the originating event's `timeStamp` (performance.now() clock), never handler
-  time. `midi.ts` (pure `parseMidiMessage` + the Web MIDI source, which lists the inputs but opens one only when the player
-  picks it in the header and presses Connect, never by itself when it appears; the last pick is preselected after a
-  reload, saved in `chordDisplay.midiInput`, but still waits for Connect), `keyboard.ts` (computer keys, source `"kbd"`),
+  time. `midi.ts` (pure `parseMidiMessage` + the Web MIDI source, which asks for nothing until
+  the player presses Connect, then connects to the last pick, saved by name in `chordDisplay.midiInputName`
+  since Chrome's ids are only list positions, or lists the inputs to choose from), `midiAccess.ts` (asks for access in a hidden frame, removed on Disconnect; see MIDI ports under
+  gotchas), `keyboard.ts` (computer keys, source `"kbd"`),
   `degreeKeys.ts` (number keys as scale degrees, source `"deg"`), `keys.ts` (`isTypingOrModified`: every computer-key
   handler starts with it).
 - **State** (`src/state/`, no DOM): `performance.ts` (pure reducer: held notes per `source:channel`, pedal-sustained
@@ -277,6 +278,11 @@ Layers that only talk through data. Read the file before changing a layer; this 
   practice); ear training by degree shows no staff or note names, only degrees.
 - **Chord-name debounce:** the staff redraws every frame; the chord name waits ~40 ms of stillness so rolled chords
   don't flicker.
+- **MIDI ports on Windows:** Chrome opens every free MIDI port when a page calls `requestMIDIAccess`, whichever one the
+  page uses, and holds them until that document goes away (`input.close()` releases nothing), locking Ableton out of
+  the keyboard. So never ask for access on load, and end the session (`midiAccess.ts`) on Disconnect, unplugging or a
+  failed connection. While connected, Ableton has to have taken the keyboard first. Event times from the frame need
+  `pageTime`.
 - **MIDI:** note-on with velocity 0 is a note-off; CC 120/123 clear notes; Esc and Clear do a full panic.
 
 ## Pending directions (agreed, not done)

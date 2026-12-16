@@ -1,5 +1,5 @@
 // Header and footer controls: MIDI status, input picker and Connect button, pedal light, key selector, keyboard octave.
-import type { MidiStatus } from "../input/midi";
+import type { MidiInputInfo, MidiStatus } from "../input/midi";
 import { KEY_MAJORS, KEY_MINORS, prettyAcc } from "../theory";
 
 export interface HeaderView {
@@ -17,9 +17,10 @@ export function createHeaderView(
     kbdOct: HTMLElement;
   },
   midi: {
-    /** The input picked last time, chosen in the list when it's there (but not connected) */
-    remembered: string | null;
-    connect(id: string): void;
+    /** The input picked last time, which Connect goes to when it's there */
+    remembered: MidiInputInfo | null;
+    /** With null, only lists the inputs */
+    connect(want: MidiInputInfo | null): void;
     disconnect(): void;
   },
 ): HeaderView {
@@ -39,33 +40,47 @@ export function createHeaderView(
   picker.append(select);
   els.inputs.append(picker, button);
   els.inputs.hidden = true;
-  let wanted = midi.remembered; // the input chosen in the list
+  let wanted = midi.remembered; // the input chosen in the list, or last time
   let connected: string | null = null;
   let busy = false;
+  let listed = false; // MIDI access is held and the inputs are in the list
 
   const updateButton = () => {
-    const showingConnected = connected !== null && select.value === connected;
-    button.textContent = busy ? "Connecting…" : showingConnected ? "Disconnect" : "Connect";
-    button.disabled = busy || (!showingConnected && !select.value);
-    button.title = showingConnected ? "Stop listening to this input" : "Listen to the chosen MIDI input";
+    // With the inputs listed, the button lets go of MIDI unless another input is picked
+    const letsGo = listed && (!select.value || select.value === connected);
+    button.textContent = busy ? "Connecting…" : !letsGo ? "Connect" : connected ? "Disconnect" : "Cancel";
+    button.disabled = busy;
+    button.title = letsGo
+      ? "Stop using MIDI, so other apps can use the keyboard"
+      : "Listen to a MIDI input. If Ableton needs the keyboard, open Ableton first: the browser takes every free MIDI port";
   };
   select.onchange = () => {
     select.blur();
-    wanted = select.value || null;
+    const picked = select.selectedOptions[0];
+    wanted = select.value ? { id: select.value, name: picked.text } : null;
     updateButton();
   };
   button.onclick = () => {
     button.blur();
-    if (connected !== null && select.value === connected) midi.disconnect();
-    else if (select.value) midi.connect(select.value);
+    if (!listed) midi.connect(wanted);
+    else if (!select.value || select.value === connected) midi.disconnect();
+    else midi.connect({ id: select.value, name: select.selectedOptions[0].text });
   };
 
   return {
     showMidiStatus(status) {
-      if (status.kind !== "ready") els.inputs.hidden = true;
+      listed = status.kind === "ready";
+      els.inputs.hidden = !listed && status.kind !== "off";
+      picker.hidden = !listed;
       switch (status.kind) {
         case "requesting":
           setStatus("", "Requesting MIDI access…");
+          break;
+        case "off":
+          connected = null;
+          busy = false;
+          updateButton();
+          setStatus(status.problem ? "err" : "", status.problem ?? "MIDI not connected");
           break;
         case "unsupported":
           setStatus("err", "This browser has no Web MIDI — use Chrome or Edge");
@@ -83,7 +98,7 @@ export function createHeaderView(
           const { inputs } = status;
           connected = status.connected;
           busy = status.connecting !== null;
-          const choice = status.connecting ?? connected ?? wanted;
+          const choice = status.connecting ?? connected ?? wanted?.id;
           select.innerHTML = "";
           const none = document.createElement("option");
           none.value = "";
@@ -102,9 +117,9 @@ export function createHeaderView(
           const name = (id: string | null) => inputs.find(i => i.id === id)?.name ?? "MIDI input";
           if (connected) setStatus("ok", `Connected: ${name(connected)}`);
           else if (busy) setStatus("", `Connecting to ${name(status.connecting)}…`);
-          else if (status.problem) setStatus("err", status.problem);
           else if (!inputs.length) setStatus("err", "No MIDI inputs found — plug one in");
-          else setStatus("err", "Not connected: choose a MIDI input and press Connect");
+          else if (status.missing) setStatus("err", "Your last MIDI input isn't available: choose another");
+          else setStatus("err", "Choose a MIDI input and press Connect");
           break;
         }
       }
