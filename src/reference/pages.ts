@@ -21,7 +21,8 @@ export interface ReferencePage {
   title: string;
   /** HTML before the first section, if any */
   intro?: string;
-  /** What an element with `data-detail` shows when it's clicked (built then, not with the page), by that id */
+  /** What an element with `data-detail` shows when it's clicked, or a `select[data-fill]` when it's changed (built
+   *  then, not with the page), by that id or the option's value */
   detail?(id: string): string;
   sections: readonly ReferenceSection[];
 }

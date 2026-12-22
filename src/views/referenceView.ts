@@ -18,18 +18,24 @@ export function createReferenceView(el: HTMLElement, scroller: HTMLElement): Ref
 
   // A page's key picker: only that key's table rows (or a root's chord shapes), and no section introductions (the tables are what's wanted)
   el.addEventListener("change", e => {
-    const pick = (e.target as HTMLElement).closest<HTMLSelectElement>("select[data-key-pick]");
+    const pick = (e.target as HTMLElement).closest<HTMLSelectElement>("select");
     if (!pick) return;
     pick.blur(); // so Space stays the pedal
-    showKey(pick.value);
+    // One in a section picks for that section only; one in the intro, for the whole page
+    if ("keyPick" in pick.dataset) showKey(pick.closest("section") ?? pick.closest("article")!, pick.value);
+    // A picker whose choice is built when it's made
+    if ("fill" in pick.dataset) {
+      const page = openPage();
+      const target = pick.closest("section")?.querySelector("[data-filled]");
+      if (page?.detail && target) target.innerHTML = page.detail(pick.value);
+    }
   });
-  function showKey(key: string) {
-    const article = el.querySelector("article");
-    if (!article) return;
-    article.classList.toggle("keyPicked", key !== "");
+  const openPage = () => pages.find(p => p.id === el.querySelector<HTMLElement>("article")?.dataset.page);
+  function showKey(scope: Element, key: string) {
+    scope.classList.toggle("keyPicked", key !== "");
     // An open detail belongs to a row that may now be hidden
-    for (const table of article.querySelectorAll("table")) closeDetail(table);
-    for (const row of article.querySelectorAll<HTMLElement>("[data-key]"))
+    for (const table of scope.querySelectorAll("table")) closeDetail(table);
+    for (const row of scope.querySelectorAll<HTMLElement>("[data-key]"))
       row.hidden = key !== "" && row.dataset.key !== key;
   }
 
@@ -46,7 +52,7 @@ export function createReferenceView(el: HTMLElement, scroller: HTMLElement): Ref
    * for it in a row just under the cell's row, closing any other open in that table
    */
   function toggleDetail(cell: HTMLElement) {
-    const page = pages.find(p => p.id === el.querySelector<HTMLElement>("article")?.dataset.page);
+    const page = openPage();
     const row = cell.closest("tr");
     const table = cell.closest("table");
     if (!page?.detail || !row || !table) return;

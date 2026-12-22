@@ -34,7 +34,7 @@ server of our own and no telemetry.
 npm install
 npm run dev        # Vite dev server
 npm run build      # typecheck, then write dist/chord-display.html
-npm test           # Vitest: 639 tests (54 voicings) should pass
+npm test           # Vitest: 641 tests (54 voicings) should pass
 npm run typecheck
 npm run format     # Prettier, rewriting files; format:check only reports
 ```
@@ -228,7 +228,9 @@ Layers that only talk through data. Read the file before changing a layer; this 
   (`src/theory/scaleFormula.ts`, tonal's scales and keys; drawn by `src/reference/scaleFigures.ts`), and the voicings page's shapes from chord practice's `VOICINGS`, never typed in.
   Ukulele chord shapes (`src/reference/ukuleleChords.ts`) are data, frets and fingers per root, checked by
   `tests/ukuleleChords.test.ts` against the chord templates; diagrams come from `chordDiagramSvg`
-  (`src/views/fretboard.ts`), and the page's picker picks a root.
+  (`src/views/fretboard.ts`), and `chordsInKey` the key's
+  chords, shown first (a `select[data-fill]` fills its section's `[data-filled]` with the page's `detail(value)`);
+  below them every chord type, with a root picker (a key picker inside a section picks for that section only).
   Prose style: plain and factual, no hype or filler (the user's request).
 - **Tuner** (a page opened from the header, like Reference: `AppState.page` "tuner"; `src/modes/tuner.ts`,
   `src/views/tunerView.ts`, `src/audio/mic.ts`; pure parts in `src/tuner/`): reads the microphone every 50 ms.

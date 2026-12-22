@@ -6,12 +6,24 @@ import type { ReferencePage } from "./pages";
 import { simpleTable } from "./scaleFigures";
 
 /** Major keys round the circle of fifths: sharps, then flats */
-const MAJOR_KEYS = ["C", "G", "D", "A", "E", "B", "F#", "F", "Bb", "Eb", "Ab", "Db", "Gb"];
+export const MAJOR_KEYS = ["C", "G", "D", "A", "E", "B", "F#", "F", "Bb", "Eb", "Ab", "Db", "Gb"];
 /** Their relative minors, in the same order */
-const MINOR_KEYS = MAJOR_KEYS.map(k => Key.majorKey(k).minorRelative);
+export const MINOR_KEYS = MAJOR_KEYS.map(k => Key.majorKey(k).minorRelative);
 /** A major key and its relative minor share a picker entry (the same notes, the same signature): rows of both are
  *  tagged with the major tonic */
 const KEY_IDS = MAJOR_KEYS;
+
+/** The chord on each degree, by numeral: in major keys, and in natural minor */
+export const DIATONIC_NUMERALS = {
+  major: {
+    triads: ["I", "ii", "iii", "IV", "V", "vi", "vii°"],
+    sevenths: ["Imaj7", "ii7", "iii7", "IVmaj7", "V7", "vi7", "viiø7"],
+  },
+  minor: {
+    triads: ["i", "ii°", "III", "iv", "v", "VI", "VII"],
+    sevenths: ["i7", "iiø7", "IIImaj7", "iv7", "v7", "VImaj7", "VII7"],
+  },
+} as const;
 
 /** The key picker, above the tables: all keys, or one major key with its relative minor */
 const keyPicker = () =>
@@ -48,7 +60,7 @@ const keyTable = (
 const majorTable = (sevenths: boolean) =>
   keyTable(
     sevenths ? "Major keys, seventh chords" : "Major keys",
-    sevenths ? ["Imaj7", "ii7", "iii7", "IVmaj7", "V7", "vi7", "viiø7"] : ["I", "ii", "iii", "IV", "V", "vi", "vii°"],
+    DIATONIC_NUMERALS.major[sevenths ? "sevenths" : "triads"],
     MAJOR_KEYS.map(k => ({
       tonic: k,
       chords: sevenths ? Key.majorKey(k).chords : Key.majorKey(k).triads,
@@ -58,9 +70,7 @@ const majorTable = (sevenths: boolean) =>
 const minorTable = (scale: "natural" | "harmonic", sevenths: boolean) => {
   const numerals =
     scale === "natural"
-      ? sevenths
-        ? ["i7", "iiø7", "IIImaj7", "iv7", "v7", "VImaj7", "VII7"]
-        : ["i", "ii°", "III", "iv", "v", "VI", "VII"]
+      ? DIATONIC_NUMERALS.minor[sevenths ? "sevenths" : "triads"]
       : ["i", "ii°", "III+", "iv", "V", "VI", "vii°"];
   const caption =
     scale === "harmonic" ? "Minor keys, harmonic minor" : sevenths ? "Minor keys, seventh chords" : "Minor keys";

@@ -2310,20 +2310,31 @@ main:has(#referenceView:not([hidden])) {
   gap: 22px 8px;
   margin: 14px 0 20px;
 }
-/* One root picked: a shape from each section, side by side, their names saying which chord each is */
-#referenceView article.keyPicked:has(.refShapes) {
+#referenceView article h3 {
+  margin: 24px 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+/* One root picked: a shape from each chord type, side by side, their names saying which chord each is */
+section.keyPicked:has(.refShapeGroup) {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
   gap: 0 8px;
 }
-#referenceView article.keyPicked:has(.refShapes) > :not(section) {
+section.keyPicked:has(.refShapeGroup) > :not(.refShapeGroup) {
   grid-column: 1 / -1;
 }
-#referenceView article.keyPicked:has(.refShapes) h2 {
+.keyPicked .refShapeGroup > :not(.refShapes) {
   display: none;
 }
-.keyPicked .refShapes {
+.keyPicked .refShapeGroup > .refShapes {
   grid-template-columns: minmax(0, 1fr);
+}
+.refNumeral {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
 }
 .refShape {
   margin: 0;

@@ -1,11 +1,13 @@
 // The ukulele chord page: every shape sounds its chord in the tuner's standard tuning, and can be fingered.
 import { describe, expect, it } from "vitest";
-import { UKULELE_CHORDS, UKULELE_SHAPES, ukuleleChord } from "../src/reference/ukuleleChords";
+import { chordsInKey, UKULELE_CHORDS, UKULELE_SHAPES, ukuleleChord } from "../src/reference/ukuleleChords";
+import { DIATONIC_CHORDS, MAJOR_KEYS, MINOR_KEYS } from "../src/reference/diatonicChords";
 import { chordFormula } from "../src/theory/chordFormula";
+import { SHARP } from "../src/theory/spelling";
 import { chordDiagramSvg, FRETS_SHOWN } from "../src/views/fretboard";
 
 const all = Object.entries(UKULELE_SHAPES).flatMap(([type, shapes]) =>
-  shapes.map((shape, pc) => ({ type, pc, shape, ...ukuleleChord(type, pc) })),
+  shapes.map((shape, pc) => ({ type, pc, shape, ...ukuleleChord(type, SHARP[pc]) })),
 );
 
 describe("ukulele shapes", () => {
@@ -51,33 +53,63 @@ describe("ukulele shapes", () => {
   });
 
   it("names chords and their notes in the app's spelling", () => {
-    const notes = (type: string, pc: number) => {
-      const c = ukuleleChord(type, pc);
+    const notes = (type: string, root: string) => {
+      const c = ukuleleChord(type, root);
       return `${c.symbol}: ${c.strings.map(s => s.note).join(" ")}`;
     };
-    expect(notes("M", 0)).toBe("C: G C E C");
-    expect(notes("M", 3)).toBe("E♭: G E♭ G B♭");
-    expect(notes("m", 6)).toBe("F♯m: A C♯ F♯ A");
-    expect(notes("7", 7)).toBe("G7: G D F B");
-    expect(ukuleleChord("M", 0).strings.map(s => s.root)).toEqual([false, true, false, true]);
+    expect(notes("M", "C")).toBe("C: G C E C");
+    expect(notes("M", "Eb")).toBe("E♭: G E♭ G B♭");
+    expect(notes("m", "F#")).toBe("F♯m: A C♯ F♯ A");
+    expect(notes("7", "G")).toBe("G7: G D F B");
+    expect(ukuleleChord("M", "C").strings.map(s => s.root)).toEqual([false, true, false, true]);
+  });
+});
+
+describe("chords in a key", () => {
+  it("are the diatonic chords page's, in every major and minor key", () => {
+    const section = (id: string) => DIATONIC_CHORDS.sections.find(s => s.id === id)!.html;
+    const rows = (id: string) =>
+      [...section(id).matchAll(/<tr[^>]*><td class="sym">.*?<\/td>(.*?)<\/tr>/g)].map(m =>
+        [...m[1].matchAll(/<td>(.*?)<\/td>/g)].map(c => c[1]),
+      );
+    const names = (key: string, size: "triads" | "sevenths") =>
+      chordsInKey(key)[size].map(c => ukuleleChord(c.type, c.root).symbol);
+    for (const size of ["triads", "sevenths"] as const) {
+      expect(MAJOR_KEYS.map(k => names(k, size))).toEqual(rows(`major-${size}`));
+      expect(MINOR_KEYS.map(k => names(`${k}m`, size))).toEqual(rows(`minor-${size}`));
+    }
+  });
+  it("come first on the page, C major until another key is picked", () => {
+    const [first, second] = UKULELE_CHORDS.sections;
+    expect([first.id, second.id]).toEqual(["in-key", "by-type"]);
+    const captions = (html: string) =>
+      [...html.matchAll(/<figcaption>(.*?)<\/figcaption>/g)].map(m => m[1].replace(/<[^>]*>/g, " ").trim());
+    expect(captions(first.html).slice(0, 7)).toEqual(["I C", "ii Dm", "iii Em", "IV F", "V G", "vi Am", "vii° Bdim"]);
+    expect(first.html).toContain(UKULELE_CHORDS.detail!("C"));
+    expect(captions(UKULELE_CHORDS.detail!("Am"))).toContain("iiø7 Bm7♭5");
+    // Every note in every key is spelled from its chord
+    for (const key of [...MAJOR_KEYS, ...MINOR_KEYS.map(k => `${k}m`)]) {
+      expect(first.html).toContain(`<option value="${key}">`);
+      expect(UKULELE_CHORDS.detail!(key)).not.toContain("?");
+    }
   });
 });
 
 describe("the page and its diagrams", () => {
   it("has a diagram per chord, tagged for the root picker", () => {
-    const html = UKULELE_CHORDS.sections.map(s => s.html).join("");
+    const html = UKULELE_CHORDS.sections.find(s => s.id === "by-type")!.html;
     expect(html.match(/<svg class="fretboard"/g)).toHaveLength(all.length);
-    expect(html.match(/data-key="7"/g)).toHaveLength(UKULELE_CHORDS.sections.length);
-    expect(UKULELE_CHORDS.intro!.match(/<option/g)).toHaveLength(13);
+    expect(html.match(/data-key="7"/g)).toHaveLength(Object.keys(UKULELE_SHAPES).length);
+    expect(html.match(/<option/g)).toHaveLength(13);
     expect(html).not.toContain("?");
   });
   it("starts from the nut when it can, else says which fret, and draws a bar", () => {
-    const svg = (type: string, pc: number) => chordDiagramSvg(ukuleleChord(type, pc).strings, "x");
-    expect(svg("M", 0)).toContain('class="nut"');
-    expect(svg("M", 0)).not.toContain('class="bar"');
-    expect(svg("M", 8)).not.toContain('class="nut"');
-    expect(svg("M", 8)).toMatch(/class="fretNumber"[^>]*>3</);
-    expect(svg("M", 8).match(/class="bar"/g)).toHaveLength(1);
+    const svg = (type: string, root: string) => chordDiagramSvg(ukuleleChord(type, root).strings, "x");
+    expect(svg("M", "C")).toContain('class="nut"');
+    expect(svg("M", "C")).not.toContain('class="bar"');
+    expect(svg("M", "Ab")).not.toContain('class="nut"');
+    expect(svg("M", "Ab")).toMatch(/class="fretNumber"[^>]*>3</);
+    expect(svg("M", "Ab").match(/class="bar"/g)).toHaveLength(1);
   });
   it("escapes what it writes", () => {
     const svg = chordDiagramSvg([{ fret: 0, finger: 0, note: "<b>", root: false }], '"x"');
