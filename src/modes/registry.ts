@@ -17,6 +17,7 @@ import type { LadderPickView } from "../views/ladderPick";
 import type { PianoSound } from "../audio/piano";
 import type { ReferenceView } from "../views/referenceView";
 import { startReference } from "./reference";
+import type { keepAwake } from "../app/wakeLock";
 import type { openMic } from "../audio/mic";
 import type { TunerView } from "../views/tunerView";
 import { startTuner } from "./tuner";
@@ -78,6 +79,8 @@ export interface ModeDeps {
   excerpts: (which: ExcerptLibrary) => Promise<ExcerptFile>;
   /** Asks for the microphone (the tuner) */
   openMic: typeof openMic;
+  /** Keeps the screen on until the function it returns is called (the tuner) */
+  keepAwake: typeof keepAwake;
   /** Left out in the app (Math.random); tests pass a seeded one */
   rng?: Rng;
 }

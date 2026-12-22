@@ -5,6 +5,7 @@ import { setUpCalibration } from "./app/calibration";
 import { bindControls, showControls } from "./app/controls";
 import { loadExcerpts } from "./app/excerpts";
 import { $, onPress } from "./app/dom";
+import { keepAwake } from "./app/wakeLock";
 import { loadItem, saveItem } from "./app/safeStorage";
 import { openHistory } from "./app/history";
 import { createMidiMapper } from "./app/midiMap";
@@ -192,6 +193,7 @@ const modeDeps: ModeDeps = {
   saved: history.saved,
   excerpts: loadExcerpts,
   openMic,
+  keepAwake,
 };
 /**
  * Starts a mode and the page behaviours its `PAGE_SETUP` turns on. The circle of fifths starts hidden; modes where

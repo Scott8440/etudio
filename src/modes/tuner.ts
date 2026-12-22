@@ -2,6 +2,7 @@
 // practice mode: nothing is recorded, and played MIDI notes do nothing here.
 import { micProblem, type Mic, type openMic } from "../audio/mic";
 import type { TonePlayer } from "../audio/tones";
+import type { keepAwake } from "../app/wakeLock";
 import { detectPitch } from "../tuner/pitch";
 import { createTracker, type Reading } from "../tuner/tracker";
 import { hzToMidi, stringMidi, tuningById } from "../tuner/tunings";
@@ -17,10 +18,12 @@ export function startTuner({
   store,
   views: { tuner: view, tones },
   openMic: open,
+  keepAwake: stayAwake,
 }: {
   store: AppStore;
   views: { tuner: TunerView; tones: TonePlayer };
   openMic: typeof openMic;
+  keepAwake: typeof keepAwake;
 }): Mode {
   let state: TunerModel["state"] = "off";
   let problem = "";
@@ -83,6 +86,18 @@ export function startTuner({
     }
   }
 
+  // iOS only mutes the microphone when the browser goes to the background, and keeps it in use: let go of it here.
+  // It isn't taken again on coming back, so it's only ever on because Start was pressed.
+  const away = () => {
+    if (state !== "off") stopListening("Stopped while the page was in the background. Press Start to go on.");
+  };
+  const onVisibility = () => {
+    if (document.hidden) away();
+  };
+  document.addEventListener("visibilitychange", onVisibility);
+  window.addEventListener("pagehide", away);
+  const letSleep = stayAwake();
+
   view.show({
     toggle: () => (state === "off" ? void startListening() : stopListening()),
     pickString(i) {
@@ -117,6 +132,9 @@ export function startTuner({
   return {
     stop() {
       off();
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", away);
+      letSleep();
       clearTimeout(playTimer);
       tones.stopNotes();
       stopListening();

@@ -134,8 +134,18 @@ describe("tracker", () => {
 });
 
 describe("the tuner page", () => {
-  beforeEach(() => void vi.useFakeTimers());
-  afterEach(() => void vi.useRealTimers());
+  let win: EventTarget, doc: EventTarget & { hidden: boolean };
+  beforeEach(() => {
+    vi.useFakeTimers();
+    win = new EventTarget();
+    doc = Object.assign(new EventTarget(), { hidden: false });
+    vi.stubGlobal("window", win);
+    vi.stubGlobal("document", doc);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 
   function start({ refuse = false } = {}) {
     const store = createStore(reduceApp, createAppState());
@@ -145,8 +155,10 @@ describe("the tuner page", () => {
     let sound: Float32Array = new Float32Array(4096);
     let ended = () => {};
     const mic = { sampleRate: 48000, read: () => sound, close: vi.fn() } satisfies Mic;
+    const letSleep = vi.fn();
     const mode = startTuner({
       store,
+      keepAwake: () => letSleep,
       views: {
         tuner: { show: a => (actions = a), render: m => shown.push(m), clear() {} },
         tones: { play: (m: number) => played.push(m), stopNotes() {}, latency: () => 0 } as unknown as TonePlayer,
@@ -161,6 +173,7 @@ describe("the tuner page", () => {
       store,
       mode,
       mic,
+      letSleep,
       played,
       actions: actions!,
       now: () => shown[shown.length - 1],
@@ -194,6 +207,44 @@ describe("the tuner page", () => {
     u.mode.stop();
     expect(u.mic.close).toHaveBeenCalledTimes(1);
     expect(vi.getTimerCount()).toBe(0);
+  });
+  it("lets go of the microphone in the background, and waits for Start on coming back", async () => {
+    const hide = () => {
+      doc.hidden = true;
+      doc.dispatchEvent(new Event("visibilitychange"));
+    };
+    for (const leave of [hide, () => win.dispatchEvent(new Event("pagehide"))]) {
+      doc.hidden = false;
+      const t = start();
+      t.actions.toggle();
+      await t.wait(READ_MS);
+      leave();
+      expect(t.mic.close).toHaveBeenCalledTimes(1);
+      expect(t.now()).toMatchObject({ state: "off", problem: expect.stringContaining("background") });
+      doc.hidden = false;
+      doc.dispatchEvent(new Event("visibilitychange"));
+      expect(t.now().state).toBe("off");
+      t.actions.toggle();
+      await t.wait(READ_MS);
+      expect(t.now()).toMatchObject({ state: "on", problem: "" });
+      t.mode.stop();
+    }
+    // Still asking when it goes: the microphone is let go of as soon as it's granted
+    const u = start();
+    u.actions.toggle();
+    hide();
+    await u.wait(0);
+    expect(u.mic.close).toHaveBeenCalledTimes(1);
+    u.mode.stop();
+  });
+  it("keeps the screen on for as long as the page is open", async () => {
+    const t = start();
+    t.actions.toggle();
+    await t.wait(0);
+    t.actions.toggle();
+    expect(t.letSleep).not.toHaveBeenCalled();
+    t.mode.stop();
+    expect(t.letSleep).toHaveBeenCalledTimes(1);
   });
   it("says why when the microphone is refused or goes away", async () => {
     const t = start({ refuse: true });
