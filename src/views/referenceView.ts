@@ -16,7 +16,7 @@ export function createReferenceView(el: HTMLElement, scroller: HTMLElement): Ref
   let observer: IntersectionObserver | null = null;
   let pages: readonly ReferencePage[] = [];
 
-  // A page's key picker: only that key's table rows, and no section introductions (the tables are what's wanted)
+  // A page's key picker: only that key's table rows (or a root's chord shapes), and no section introductions (the tables are what's wanted)
   el.addEventListener("change", e => {
     const pick = (e.target as HTMLElement).closest<HTMLSelectElement>("select[data-key-pick]");
     if (!pick) return;
@@ -29,7 +29,7 @@ export function createReferenceView(el: HTMLElement, scroller: HTMLElement): Ref
     article.classList.toggle("keyPicked", key !== "");
     // An open detail belongs to a row that may now be hidden
     for (const table of article.querySelectorAll("table")) closeDetail(table);
-    for (const row of article.querySelectorAll<HTMLElement>("tr[data-key]"))
+    for (const row of article.querySelectorAll<HTMLElement>("[data-key]"))
       row.hidden = key !== "" && row.dataset.key !== key;
   }
 

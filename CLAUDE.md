@@ -34,7 +34,7 @@ server of our own and no telemetry.
 npm install
 npm run dev        # Vite dev server
 npm run build      # typecheck, then write dist/chord-display.html
-npm test           # Vitest: 626 tests (54 voicings) should pass
+npm test           # Vitest: 633 tests (54 voicings) should pass
 npm run typecheck
 npm run format     # Prettier, rewriting files; format:check only reports
 ```
@@ -217,7 +217,8 @@ Layers that only talk through data. Read the file before changing a layer; this 
   same in every transposition. Known limits: Roman numerals ignore inversions; "I6" is an added-6th chord; rootless
   voicings aren't recognized.
 - **Reference pages** (`src/reference/`, `src/views/referenceView.ts`; "Chord forms", "Major and minor scales",
-  "Diatonic chords", "Secondary dominants", "Modes", "Jazz voicings"): music theory to read, opened from the header like Progress (`AppState.page` "reference", a view started
+  "Diatonic chords", "Secondary dominants", "Modes", "Jazz voicings",
+  "Ukulele chords"): music theory to read, opened from the header like Progress (`AppState.page` "reference", a view started
   like a mode; nothing plays). A page is an optional intro and sections of HTML, listed in `REFERENCE_PAGES`; the
   sidebar lists them and marks the section in view; clicking a table row picks it out and fades the rest;
   a page can put a key picker (`select[data-key-pick]`) in its intro, showing only rows tagged with that key
@@ -225,6 +226,9 @@ Layers that only talk through data. Read the file before changing a layer; this 
   reveal in itself and a row under it holding what the page's `detail(id)` builds then (secondary dominants). Diagrams come from `pianoSvg` (`src/views/piano.ts`), and chord
   and scale facts from `chordFormula` (`src/theory/chordFormula.ts`, built on the chord templates) and `scaleFormula`
   (`src/theory/scaleFormula.ts`, tonal's scales and keys; drawn by `src/reference/scaleFigures.ts`), and the voicings page's shapes from chord practice's `VOICINGS`, never typed in.
+  Ukulele chord shapes (`src/reference/ukuleleChords.ts`) are data, frets and fingers per root, checked by
+  `tests/ukuleleChords.test.ts` against the chord templates; diagrams come from `chordDiagramSvg`
+  (`src/views/fretboard.ts`), and the page's picker picks a root.
   Prose style: plain and factual, no hype or filler (the user's request).
 - **Tuner** (a page opened from the header, like Reference: `AppState.page` "tuner"; `src/modes/tuner.ts`,
   `src/views/tunerView.ts`, `src/audio/mic.ts`; pure parts in `src/tuner/`): reads the microphone every 50 ms.

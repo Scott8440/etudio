@@ -5,6 +5,7 @@ import { DIATONIC_CHORDS } from "./diatonicChords";
 import { MODES_PAGE } from "./modes";
 import { SCALES } from "./scales";
 import { SECONDARY_DOMINANTS } from "./secondaryDominants";
+import { UKULELE_CHORDS } from "./ukuleleChords";
 import { VOICINGS_PAGE } from "./voicings";
 
 export interface ReferenceSection {
@@ -32,4 +33,5 @@ export const REFERENCE_PAGES: readonly ReferencePage[] = [
   SECONDARY_DOMINANTS,
   MODES_PAGE,
   VOICINGS_PAGE,
+  UKULELE_CHORDS,
 ];
