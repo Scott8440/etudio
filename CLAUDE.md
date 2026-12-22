@@ -10,8 +10,8 @@ which import checks). Renaming those would lose people's settings and history. E
 Started as an offline replacement for Chordie: it listens to MIDI from any input, shows the notes on a grand staff
 and names the most likely chord. It has grown into a music theory practice app: free play, chord and progression
 practice, sight reading, prescriptive exercises (scales, diatonic chords, technique) and routines of them,
-ear training, a theory quiz (key signatures, the circle of fifths), a metronome, and a practice history with a
-Progress page.
+ear training, a theory quiz (key signatures, the circle of fifths), a metronome, a guitar and ukulele tuner, and a
+practice history with a Progress page.
 
 The user plays a Komplete Kontrol S88 MK3 with a sustain pedal on Windows, often through loopMIDI because Ableton
 holds the device port, and monitors the keyboard's sound through Ableton (the app's own sound is the metronome and
@@ -34,7 +34,7 @@ server of our own and no telemetry.
 npm install
 npm run dev        # Vite dev server
 npm run build      # typecheck, then write dist/chord-display.html
-npm test           # Vitest: 603 tests (54 voicings) should pass
+npm test           # Vitest: 626 tests (54 voicings) should pass
 npm run typecheck
 npm run format     # Prettier, rewriting files; format:check only reports
 ```
@@ -226,6 +226,13 @@ Layers that only talk through data. Read the file before changing a layer; this 
   and scale facts from `chordFormula` (`src/theory/chordFormula.ts`, built on the chord templates) and `scaleFormula`
   (`src/theory/scaleFormula.ts`, tonal's scales and keys; drawn by `src/reference/scaleFigures.ts`), and the voicings page's shapes from chord practice's `VOICINGS`, never typed in.
   Prose style: plain and factual, no hype or filler (the user's request).
+- **Tuner** (a page opened from the header, like Reference: `AppState.page` "tuner"; `src/modes/tuner.ts`,
+  `src/views/tunerView.ts`, `src/audio/mic.ts`; pure parts in `src/tuner/`): reads the microphone every 50 ms.
+  `pitch.ts` finds the pitch by autocorrelation (the McLeod method: it keeps the octave when the fundamental is
+  weak), `tracker.ts` steadies it (a median, then the nearest or the picked string), `tunings.ts` is the tunings as
+  data. The microphone is asked for only on Start and closed on Stop or on leaving the page. Its speech processing
+  (echo, noise, gain) is off, and the Safari audio session switches to "play-and-record" meanwhile. It ignores the
+  microphone while it plays a string's note. Setting `tuner` (tuning, A4 in Hz).
 - **Practice history** (`src/progress/`): records (`run`, `routine`, `drill`, `round`) are plain JSON, only ever
   added, each with a UUID, schema version (`RECORD_VERSION`), UTC time and device id. Charts are worked out from
   records (`stats.ts`), so a new chart needs no new record. Everything goes through the `ProgressStore` interface;

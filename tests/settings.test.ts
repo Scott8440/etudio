@@ -217,6 +217,7 @@ describe("setters", () => {
     setKeySigOptions: s => ({ type: "setKeySigOptions", options: { ...s.settings.keySig } }),
     setTheoryKind: s => ({ type: "setTheoryKind", kind: s.settings.theoryKind }),
     setCircleQuizOptions: s => ({ type: "setCircleQuizOptions", options: { ...s.settings.circleQuiz } }),
+    setTunerOptions: s => ({ type: "setTunerOptions", options: { ...s.settings.tuner } }),
     setLatency: s => ({ type: "setLatency", ms: s.settings.latencyMs }),
     setLatencyCalibrated: () => ({ type: "setLatencyCalibrated" }),
     setTransport: s => ({ type: "setTransport", transport: s.transport }),

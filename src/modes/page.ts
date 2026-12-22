@@ -5,7 +5,7 @@ import type { AppState, EarKind, ModeId, TheoryKind } from "../state/app";
 export interface PageSetup {
   /** The right-hand panel: the chord name or the practice card, beside the staff; or the progress charts, in place
    *  of both */
-  panel: "chordName" | "practice" | "progress" | "reference";
+  panel: "chordName" | "practice" | "progress" | "reference" | "tuner";
   /** What the left-hand card shows: the staff, ear training's scale-degree circle (no notes, only degrees), a
    *  board of large answer boxes (chord qualities), or the staff with a board of smaller boxes under it (the theory
    *  quiz), or the circle of fifths to fill in with a board under it (the circle quiz) */
@@ -68,9 +68,9 @@ export const PAGE_SETUP: Record<ModeId | EarView | TheoryView, PageSetup> = {
   theoryCircle: { ...PRACTICE, stage: "circleAnswers" },
 };
 
-/** What's on screen: a practice mode (ear training as its type), or the Progress or Reference page (opened from the
- *  header, apart from the modes) */
-export type View = ModeId | EarView | TheoryView | "progress" | "reference";
+/** What's on screen: a practice mode (ear training as its type), or the Progress, Reference or Tuner page (opened
+ *  from the header, apart from the modes) */
+export type View = ModeId | EarView | TheoryView | "progress" | "reference" | "tuner";
 
 export const viewOf = (s: AppState): View =>
   s.page !== "practice"
@@ -87,5 +87,9 @@ const PROGRESS_PAGE: PageSetup = { ...PRACTICE, panel: "progress" };
 /** The Reference page: reading, in place of the staff and practice card, nothing running */
 const REFERENCE_PAGE: PageSetup = { ...PRACTICE, panel: "reference" };
 
-export const pageSetup = (view: View): PageSetup =>
-  view === "progress" ? PROGRESS_PAGE : view === "reference" ? REFERENCE_PAGE : PAGE_SETUP[view];
+/** The Tuner page: in place of the staff and practice card, listening to the microphone */
+const TUNER_PAGE: PageSetup = { ...PRACTICE, panel: "tuner" };
+
+const PAGES = { progress: PROGRESS_PAGE, reference: REFERENCE_PAGE, tuner: TUNER_PAGE };
+
+export const pageSetup = (view: View): PageSetup => ({ ...PAGE_SETUP, ...PAGES })[view];

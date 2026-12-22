@@ -13,6 +13,7 @@ import { sanitizeIntervalEarOptions, type IntervalEarOptions } from "../exercise
 import { sanitizeKeySigOptions, type KeySigOptions } from "../exercises/keySignatures";
 import { sanitizeCircleQuizOptions, type CircleQuizOptions } from "../exercises/circleQuiz";
 import { sanitizeVoicing } from "../exercises/voicings";
+import { sanitizeTunerOptions, type TunerOptions } from "../tuner/tunings";
 
 export const MODES = [
   "free",
@@ -95,6 +96,8 @@ export interface Settings {
   readonly latencyCalibrated: boolean;
   /** Play what comes in on the sampled grand piano (src/audio/piano.ts); off, the player hears their own instrument */
   readonly pianoSound: boolean;
+  /** The Tuner page: the tuning, and the pitch of A4 */
+  readonly tuner: TunerOptions;
 }
 
 /** The settings in the table: all but the key context, which is built from `keyValue` */
@@ -185,6 +188,7 @@ export const SETTINGS: { readonly [K in SettingName]: SettingSpec<Settings[K]> }
     sanitize: (v, all) => v === true || sanitizeLatency(all?.latencyMs) !== 0,
   },
   pianoSound: { storage: saved("pianoSound", "flag"), sanitize: v => v === true },
+  tuner: { storage: saved("tuner", "json"), sanitize: sanitizeTunerOptions },
 };
 
 export const SETTING_NAMES = Object.keys(SETTINGS) as SettingName[];

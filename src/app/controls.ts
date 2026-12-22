@@ -475,12 +475,15 @@ export function showControls(state: AppState) {
   $("keyPick").hidden = !page.headerKey;
   $("freeView").hidden = page.panel !== "chordName";
   $("practice").hidden = page.panel !== "practice";
-  // The progress charts take the whole page: no staff, no practice card
-  $("staffCard").hidden = $("chordCard").hidden = page.panel === "progress" || page.panel === "reference";
+  // The Progress, Reference and Tuner pages take the whole page: no staff, no practice card
+  $("staffCard").hidden = $("chordCard").hidden = page.panel !== "chordName" && page.panel !== "practice";
   $("progressView").hidden = page.panel !== "progress";
   $("referenceView").hidden = page.panel !== "reference";
   $("referenceBtn").classList.toggle("on", state.page === "reference");
   $("referenceBtn").setAttribute("aria-pressed", String(state.page === "reference"));
+  $("tunerView").hidden = page.panel !== "tuner";
+  $("tunerBtn").classList.toggle("on", state.page === "tuner");
+  $("tunerBtn").setAttribute("aria-pressed", String(state.page === "tuner"));
   $("staff").hidden = page.stage !== "staff" && page.stage !== "staffAnswers";
   $("degreeCircle").hidden = page.stage !== "degrees";
   $("answerBoard").hidden = page.stage !== "answers" && page.stage !== "staffAnswers" && page.stage !== "circleAnswers";

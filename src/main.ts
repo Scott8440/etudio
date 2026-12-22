@@ -12,6 +12,7 @@ import { bindPianoSound } from "./app/piano";
 import { createPianoSound } from "./audio/piano";
 import { deviceId, loadSettings, saveSettingsOnChange } from "./app/storage";
 import { createClickPlayer } from "./audio/click";
+import { openMic } from "./audio/mic";
 import { createTonePlayer } from "./audio/tones";
 import type { InputEvent } from "./input/events";
 import { createKeyboardSource } from "./input/keyboard";
@@ -40,6 +41,7 @@ import { createPracticeView } from "./views/practice";
 import { createSegments } from "./views/segmented";
 import { createProgressView } from "./views/progressView";
 import { createReferenceView } from "./views/referenceView";
+import { createTunerView } from "./views/tunerView";
 import { createStaffView } from "./views/staff";
 import { fitToStaffCorner } from "./views/staffCorner";
 
@@ -183,11 +185,13 @@ const modeDeps: ModeDeps = {
     circleQuiz: createCircleQuizView($("circleQuiz")),
     progress: progressView,
     reference: referenceView,
+    tuner: createTunerView($("tunerView")),
   },
   recorder: history.recorder,
   history: history.store,
   saved: history.saved,
   excerpts: loadExcerpts,
+  openMic,
 };
 /**
  * Starts a mode and the page behaviours its `PAGE_SETUP` turns on. The circle of fifths starts hidden; modes where
@@ -232,6 +236,10 @@ onPress("pianoBtn", () => store.dispatch({ type: "setPianoSound", on: !store.get
 // Reference: the same, for the music theory pages
 onPress("referenceBtn", () =>
   store.dispatch({ type: "setPage", page: store.getState().page === "reference" ? "practice" : "reference" }),
+);
+// Tuner: the same
+onPress("tunerBtn", () =>
+  store.dispatch({ type: "setPage", page: store.getState().page === "tuner" ? "practice" : "tuner" }),
 );
 
 /* ---------------------------------------------------------------

@@ -17,6 +17,9 @@ import type { LadderPickView } from "../views/ladderPick";
 import type { PianoSound } from "../audio/piano";
 import type { ReferenceView } from "../views/referenceView";
 import { startReference } from "./reference";
+import type { openMic } from "../audio/mic";
+import type { TunerView } from "../views/tunerView";
+import { startTuner } from "./tuner";
 import type { DegreePadView } from "../views/degreePad";
 import type { StaffView } from "../views/staff";
 import { startChordPractice } from "./chordPractice";
@@ -65,6 +68,7 @@ export interface ModeDeps {
     circleQuiz: CircleQuizView;
     progress: ProgressView;
     reference: ReferenceView;
+    tuner: TunerView;
   };
   recorder: Recorder;
   /** Practice history, for the Progress page and the ear modes' rounds */
@@ -72,6 +76,8 @@ export interface ModeDeps {
   /** Whether history is kept between sessions */
   saved: () => boolean;
   excerpts: (which: ExcerptLibrary) => Promise<ExcerptFile>;
+  /** Asks for the microphone (the tuner) */
+  openMic: typeof openMic;
   /** Left out in the app (Math.random); tests pass a seeded one */
   rng?: Rng;
 }
@@ -97,4 +103,5 @@ export const MODE_REGISTRY: Record<View, (deps: ModeDeps) => Mode> = {
   theoryCircle: startTheoryCircle,
   progress: startProgress,
   reference: startReference,
+  tuner: startTuner,
 };

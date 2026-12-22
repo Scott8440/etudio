@@ -11,6 +11,7 @@ import type { ReadingOptions } from "../exercises/sightReading";
 import type { ExerciseOptions } from "../exercises/prescriptive";
 import type { RoutineOptions } from "../exercises/routines";
 import type { InputEvent } from "../input/events";
+import type { TunerOptions } from "../tuner/tunings";
 import { buildKey } from "../theory";
 import type { Transport } from "../timing/transport";
 import { initialPerformance, reducePerformance, type PerformanceState } from "./performance";
@@ -48,11 +49,11 @@ export interface AppState {
   readonly transport: Transport | null;
   /** A latency calibration is listening: exercises ignore the player's notes meanwhile */
   readonly calibrating: boolean;
-  /** Practising (the mode in settings), or looking at the Progress or Reference page. Not saved: the app always opens on practice */
+  /** Practising (the mode in settings), or looking at the Progress, Reference or Tuner page. Not saved: the app always opens on practice */
   readonly page: Page;
 }
 
-export type Page = "practice" | "progress" | "reference";
+export type Page = "practice" | "progress" | "reference" | "tuner";
 
 export type AppAction =
   | { type: "input"; event: InputEvent }
@@ -77,6 +78,7 @@ export type AppAction =
   | { type: "setKeySigOptions"; options: Partial<KeySigOptions> }
   | { type: "setTheoryKind"; kind: TheoryKind }
   | { type: "setCircleQuizOptions"; options: Partial<CircleQuizOptions> }
+  | { type: "setTunerOptions"; options: Partial<TunerOptions> }
   /** Calibrated or typed in: either way, the latency counts as dealt with */
   | { type: "setLatency"; ms: number }
   /** Calibration declined */
@@ -156,6 +158,8 @@ export function reduceApp(s: AppState, a: AppAction): AppState {
       return withSettings(s, { theoryKind: a.kind });
     case "setCircleQuizOptions":
       return withSettings(s, { circleQuiz: merged(s.settings.circleQuiz, a.options, SETTINGS.circleQuiz) });
+    case "setTunerOptions":
+      return withSettings(s, { tuner: merged(s.settings.tuner, a.options, SETTINGS.tuner) });
     case "setEarIntervalOptions":
       return withSettings(s, {
         earIntervals: merged(s.settings.earIntervals, a.options, SETTINGS.earIntervals),
