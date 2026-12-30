@@ -34,7 +34,7 @@ server of our own and no telemetry.
 npm install
 npm run dev        # Vite dev server
 npm run build      # typecheck, then write dist/chord-display.html
-npm test           # Vitest: 642 tests (54 voicings) should pass
+npm test           # Vitest: 648 tests (54 voicings) should pass
 npm run typecheck
 npm run format     # Prettier, rewriting files; format:check only reports
 ```
@@ -238,7 +238,8 @@ Layers that only talk through data. Read the file before changing a layer; this 
   weak), `tracker.ts` steadies it (a median, then the picked string, else the closest note of any kind), `tunings.ts` is the tunings as
   data. The microphone is asked for only on Start and closed on Stop, on leaving the page,
   and when the browser goes to the background (iOS would only mute it, and keep it in use); coming back needs Start
-  again. The screen is kept on while the page is open (`src/app/wakeLock.ts`). Its speech processing
+  again. The microphone has an AudioContext of its own, new for each Start, whose clock is checked: after a trip to
+  the background iOS can leave a context "running" with its clock stopped, and silent. The screen is kept on while the page is open (`src/app/wakeLock.ts`). Its speech processing
   (echo, noise, gain) is off, and the Safari audio session switches to "play-and-record" meanwhile. It ignores the
   microphone while it plays a string's note. Setting `tuner` (tuning, A4 in Hz).
 - **Practice history** (`src/progress/`): records (`run`, `routine`, `drill`, `round`) are plain JSON, only ever

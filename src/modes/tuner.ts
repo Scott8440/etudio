@@ -50,7 +50,9 @@ export function startTuner({
   function read() {
     if (!mic || playing) return;
     const time = performance.now();
-    const pitch = detectPitch(mic.read(), mic.sampleRate);
+    const samples = mic.read();
+    if (mic.dead()) return stopListening(micProblem({ name: "NoSoundError" }));
+    const pitch = detectPitch(samples, mic.sampleRate);
     const next = tracker.push(pitch && hzToMidi(pitch.hz, options().a4), time);
     if (next === reading) return;
     reading = next;

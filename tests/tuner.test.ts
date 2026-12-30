@@ -168,7 +168,8 @@ describe("the tuner page", () => {
     let actions: Parameters<Parameters<typeof startTuner>[0]["views"]["tuner"]["show"]>[0];
     let sound: Float32Array = new Float32Array(4096);
     let ended = () => {};
-    const mic = { sampleRate: 48000, read: () => sound, close: vi.fn() } satisfies Mic;
+    let dead = false;
+    const mic = { sampleRate: 48000, read: () => sound, dead: () => dead, close: vi.fn() } satisfies Mic;
     const letSleep = vi.fn();
     const mode = startTuner({
       store,
@@ -193,6 +194,7 @@ describe("the tuner page", () => {
       now: () => shown[shown.length - 1],
       hear: (midi: number | null) => (sound = midi == null ? new Float32Array(4096) : pluck(hzOf(midi))),
       unplug: () => ended(),
+      die: () => (dead = true),
       wait: (ms: number) => vi.advanceTimersByTimeAsync(ms),
     };
   }
@@ -271,6 +273,15 @@ describe("the tuner page", () => {
     u.unplug();
     expect(u.now()).toMatchObject({ state: "off", problem: expect.stringContaining("disconnected") });
     expect(u.mic.close).toHaveBeenCalled();
+  });
+  it("says so when no sound comes from the microphone, rather than waiting for ever", async () => {
+    const t = start();
+    t.actions.toggle();
+    await t.wait(READ_MS);
+    t.die();
+    await t.wait(READ_MS);
+    expect(t.now()).toMatchObject({ state: "off", problem: expect.stringContaining("no sound") });
+    expect(t.mic.close).toHaveBeenCalledTimes(1);
   });
   it("locks to a string, and unlocks on a second tap or a new tuning", async () => {
     const t = start();
