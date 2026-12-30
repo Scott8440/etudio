@@ -1,6 +1,6 @@
 // The Tuner page: the note, a scale from 50 cents flat to 50 sharp with a marker on it, the tuning's strings to pick
 // from, and the options. DOM only; the mode (src/modes/tuner.ts) listens and works out what to show.
-import { prettyAcc, SHARP } from "../theory/spelling";
+import { FLAT, prettyAcc, SHARP } from "../theory/spelling";
 import type { Reading } from "../tuner/tracker";
 import { A4_RANGE, tuningById, TUNINGS, type TunerOptions } from "../tuner/tunings";
 import { esc } from "./html";
@@ -12,7 +12,7 @@ export interface TunerModel {
   /** Why it isn't listening, if something went wrong */
   problem: string;
   options: TunerOptions;
-  /** The string picked to tune, or null to go by the nearest */
+  /** The string picked to tune, or null to go by the closest note */
   locked: number | null;
   reading: Reading | null;
 }
@@ -20,7 +20,7 @@ export interface TunerModel {
 export interface TunerActions {
   /** Start or stop listening */
   toggle(): void;
-  /** Tune this string only (again: back to the nearest) */
+  /** Tune this string only (again: back to the closest note) */
   pickString(index: number): void;
   /** Play the picked string's note */
   hear(): void;
@@ -37,11 +37,15 @@ export interface TunerView {
 const noteHtml = (name: string, octave: string) => `${esc(prettyAcc(name))}<sub>${esc(octave)}</sub>`;
 const splitNote = (note: string) => [note.slice(0, -1), note.slice(-1)] as const;
 
-/** The note a reading is measured against, spelled as the tuning does; sharps when chromatic */
+/** The note a reading is measured against, spelled as the tuning does; between its strings, with
+ *  flats if the tuning has them, else sharps */
 export function readingNote({ target, string }: Reading, strings: readonly string[]) {
   return string != null
     ? splitNote(strings[string])
-    : ([SHARP[target % 12], String(Math.floor(target / 12) - 1)] as const);
+    : ([
+        (strings.some(s => s.includes("b")) ? FLAT : SHARP)[target % 12],
+        String(Math.floor(target / 12) - 1),
+      ] as const);
 }
 
 /** What to do about a reading, in words */
@@ -165,8 +169,8 @@ export function createTunerView(root: HTMLElement): TunerView {
         !strings.length
           ? ""
           : locked == null
-            ? "The nearest string is picked for you. Tap one to tune only that string."
-            : "Tuning this string only. Tap it again to go back to the nearest.",
+            ? "Showing the closest note. Tap a string to tune only that one."
+            : "Tuning this string only. Tap it again to go back to the closest note.",
       );
       setText("toggle", state === "off" ? "Start" : "Stop");
       part("toggle").classList.toggle("running", state !== "off");

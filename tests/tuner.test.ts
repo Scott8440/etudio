@@ -9,7 +9,7 @@ import { createStore } from "../src/state/store";
 import { detectPitch, windowSize } from "../src/tuner/pitch";
 import { createTracker, HOLD_MS } from "../src/tuner/tracker";
 import { hzToMidi, sanitizeTunerOptions, stringMidi, TUNINGS } from "../src/tuner/tunings";
-import type { TunerModel } from "../src/views/tunerView";
+import { readingNote, type TunerModel } from "../src/views/tunerView";
 
 const hzOf = (midi: number, a4 = 440) => a4 * 2 ** ((midi - 69) / 12);
 const seeded =
@@ -99,7 +99,7 @@ describe("tracker", () => {
     for (let i = 0; i < 5; i++) r = t.push(midi, from + i * 50);
     return r;
   };
-  it("measures against the nearest string", () => {
+  it("measures against the closest note, naming the string tuned to it if there is one", () => {
     expect(settle(createTracker(guitar), 44.8)).toEqual({
       target: 45,
       string: 1,
@@ -108,6 +108,9 @@ describe("tracker", () => {
       live: true,
     });
     expect(settle(createTracker(guitar), 64.03)).toMatchObject({ string: 5, cents: 3, inTune: true });
+    // The G string at the second fret, 20 cents sharp, on a guitar: an A that no string is tuned to
+    expect(settle(createTracker(guitar), 57.2)).toMatchObject({ target: 57, string: null, cents: 20 });
+    expect(settle(createTracker(guitar), 41.9)).toMatchObject({ target: 42, string: null, cents: -10 });
   });
   it("measures against the chosen string however far off it is", () => {
     expect(settle(createTracker(guitar, 0), 44.8)).toMatchObject({ target: 40, string: 0, cents: 480 });
@@ -115,11 +118,12 @@ describe("tracker", () => {
   it("measures against any note when chromatic", () => {
     expect(settle(createTracker([]), 61.1)).toMatchObject({ target: 61, string: null, cents: 10 });
   });
-  it("doesn't flicker between two strings, or on a stray pitch", () => {
+  it("doesn't flicker between two notes, or on a stray pitch", () => {
     const t = createTracker(guitar);
-    settle(t, 57);
-    const held = t.push(57.05, 250)!.string;
-    for (let i = 0; i < 10; i++) expect(t.push(i % 2 ? 56.95 : 57.05, 300 + i * 50)!.string).toBe(held);
+    settle(t, 57.45);
+    const held = t.push(57.55, 250)!.target;
+    expect(held).toBe(57);
+    for (let i = 0; i < 10; i++) expect(t.push(i % 2 ? 57.45 : 57.55, 300 + i * 50)!.target).toBe(held);
     const u = createTracker(guitar);
     settle(u, 45);
     expect(u.push(57, 250)).toMatchObject({ string: 1, cents: 0 });
@@ -130,6 +134,16 @@ describe("tracker", () => {
     expect(t.push(null, 250)).toMatchObject({ live: true });
     expect(t.push(null, 1000)).toMatchObject({ string: 1, live: false });
     expect(t.push(null, 200 + HOLD_MS + 1)).toBeNull();
+  });
+});
+
+describe("readingNote", () => {
+  const at = (target: number, string: number | null) => ({ target, string, cents: 0, inTune: true, live: true });
+  it("spells a string as its tuning does, and other notes to match", () => {
+    const halfDown = TUNINGS.find(t => t.id === "halfDown")!.strings;
+    expect(readingNote(at(39, 0), halfDown)).toEqual(["Eb", "2"]);
+    expect(readingNote(at(46, null), halfDown)).toEqual(["Bb", "2"]);
+    expect(readingNote(at(46, null), TUNINGS[0].strings)).toEqual(["A#", "2"]);
   });
 });
 

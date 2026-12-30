@@ -1,5 +1,5 @@
 // Turns the detector's stream of pitches into a steady reading: smooths it, holds it briefly after the string dies
-// away, and picks the string (or, chromatic, the note) it's measured against.
+// away, and picks the note it's measured against: the picked string's, else the closest of any kind.
 import { stringMidi } from "./tunings";
 
 /** Within this many cents of the note counts as in tune */
@@ -10,13 +10,13 @@ const MEDIAN_OF = 5;
 const GAP_MS = 300;
 /** How long the last reading stays up, dimmed, after the string dies away */
 export const HOLD_MS = 4000;
-/** Between two strings, another has to be this much nearer (semitones) before the reading moves to it */
-const SWITCH_MARGIN = 0.4;
+/** The reading moves to another note once it's this far (semitones) from the one it was on */
+const SWITCH_AT = 0.6;
 
 export interface Reading {
   /** The note measured against, as MIDI */
   target: number;
-  /** Its index in the tuning; null when chromatic */
+  /** The string tuned to that note, by its index in the tuning; null if none is */
   string: number | null;
   /** How far off the target, in whole cents (minus is flat) */
   cents: number;
@@ -40,19 +40,10 @@ export function createTracker(strings: readonly string[], locked: number | null 
 
   function targetFor(midi: number): { target: number; string: number | null } {
     if (locked != null) return { target: notes[locked], string: locked };
-    const near = (note: number) => Math.abs(note - midi);
-    const before = last && near(last.target);
-    if (!notes.length) {
-      const target = Math.round(midi);
-      // Halfway between two notes, stay on the one it was on (a tenth of a semitone past)
-      return { target: before != null && before < 0.6 ? last!.target : target, string: null };
-    }
-    let string = 0;
-    notes.forEach((note, i) => {
-      if (near(note) < near(notes[string])) string = i;
-    });
-    if (before != null && last!.string != null && before < near(notes[string]) + SWITCH_MARGIN) string = last!.string;
-    return { target: notes[string], string };
+    // Halfway between two notes, stay on the one it was on (a tenth of a semitone past)
+    const target = last && Math.abs(last.target - midi) < SWITCH_AT ? last.target : Math.round(midi);
+    const string = notes.indexOf(target);
+    return { target, string: string < 0 ? null : string };
   }
 
   return {
