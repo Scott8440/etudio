@@ -1,5 +1,6 @@
 // Turns the detector's stream of pitches into a steady reading: smooths it, holds it briefly after the string dies
-// away, and picks the note it's measured against: the picked string's, else the closest of any kind.
+// away, and picks the note it's measured against: the picked string's, else the closest string's (chromatic: the closest
+// note of any kind).
 import { stringMidi } from "./tunings";
 
 /** Within this many cents of the note counts as in tune */
@@ -10,13 +11,13 @@ const MEDIAN_OF = 5;
 const GAP_MS = 300;
 /** How long the last reading stays up, dimmed, after the string dies away */
 export const HOLD_MS = 4000;
-/** The reading moves to another note once it's this far (semitones) from the one it was on */
-const SWITCH_AT = 0.6;
+/** The reading moves to another note once that's this much closer (semitones) than the one it was on */
+const SWITCH_BY = 0.2;
 
 export interface Reading {
   /** The note measured against, as MIDI */
   target: number;
-  /** The string tuned to that note, by its index in the tuning; null if none is */
+  /** The string tuned to that note, by its index in the tuning; null when chromatic */
   string: number | null;
   /** How far off the target, in whole cents (minus is flat) */
   cents: number;
@@ -40,10 +41,11 @@ export function createTracker(strings: readonly string[], locked: number | null 
 
   function targetFor(midi: number): { target: number; string: number | null } {
     if (locked != null) return { target: notes[locked], string: locked };
-    // Halfway between two notes, stay on the one it was on (a tenth of a semitone past)
-    const target = last && Math.abs(last.target - midi) < SWITCH_AT ? last.target : Math.round(midi);
-    const string = notes.indexOf(target);
-    return { target, string: string < 0 ? null : string };
+    const off = (note: number) => Math.abs(note - midi);
+    const closest = notes.length ? notes.reduce((a, b) => (off(b) < off(a) ? b : a)) : Math.round(midi);
+    // About halfway between two notes, stay on the one it was on
+    const target = last && off(last.target) - off(closest) < SWITCH_BY ? last.target : closest;
+    return { target, string: notes.length ? notes.indexOf(target) : null };
   }
 
   return {
