@@ -1,6 +1,7 @@
 // The ukulele chord page: every shape sounds its chord in the tuner's standard tuning, and can be fingered.
 import { describe, expect, it } from "vitest";
-import { chordsInKey, UKULELE_CHORDS, UKULELE_SHAPES, ukuleleChord } from "../src/reference/ukuleleChords";
+import { chordsInKey } from "../src/reference/chordShapes";
+import { UKULELE_CHORDS, UKULELE_SHAPES, ukuleleChord } from "../src/reference/ukuleleChords";
 import { DIATONIC_CHORDS, MAJOR_KEYS, MINOR_KEYS } from "../src/reference/diatonicChords";
 import { chordFormula } from "../src/theory/chordFormula";
 import { SHARP } from "../src/theory/spelling";
@@ -33,21 +34,21 @@ describe("ukulele shapes", () => {
 
   it("can be fingered: a finger for each fretted string, one fret per finger, higher fingers no lower", () => {
     for (const { symbol, shape, strings } of all) {
-      for (const s of strings) expect(s.finger > 0, `${symbol} ${shape}`).toBe(s.fret > 0);
+      for (const s of strings) expect(s.finger > 0, `${symbol} ${shape}`).toBe(s.fret !== 0);
       for (const a of strings)
         for (const b of strings) {
           if (!a.finger || !b.finger) continue;
           if (a.finger === b.finger) expect(a.fret, `${symbol} ${shape}`).toBe(b.fret);
-          if (a.finger < b.finger) expect(a.fret, `${symbol} ${shape}`).toBeLessThanOrEqual(b.fret);
+          if (a.finger < b.finger) expect(a.fret, `${symbol} ${shape}`).toBeLessThanOrEqual(b.fret!);
         }
       // A bar can't cross a string that has to ring open or at a lower fret
       for (const finger of [1, 2, 3, 4]) {
         const on = strings.flatMap((s, i) => (s.finger === finger ? [i] : []));
         if (on.length > 1)
           for (let i = on[0]; i <= on[on.length - 1]; i++)
-            expect(strings[i].fret, `${symbol} ${shape}`).toBeGreaterThanOrEqual(strings[on[0]].fret);
+            expect(strings[i].fret, `${symbol} ${shape}`).toBeGreaterThanOrEqual(strings[on[0]].fret!);
       }
-      const frets = strings.map(s => s.fret).filter(Boolean);
+      const frets = strings.flatMap(s => s.fret || []);
       if (frets.length) expect(Math.max(...frets) - Math.min(...frets), symbol).toBeLessThan(FRETS_SHOWN);
     }
   });

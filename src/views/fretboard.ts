@@ -3,9 +3,9 @@
 import { esc } from "./html";
 
 export interface FrettedString {
-  /** 0 is open */
-  fret: number;
-  /** 1 (index) to 4 (little finger); 0 for an open string */
+  /** 0 is open, null not played */
+  fret: number | null;
+  /** 1 (index) to 4 (little finger); 0 for a string not fretted */
   finger: number;
   /** Under the string, e.g. "E♭" */
   note: string;
@@ -18,12 +18,12 @@ export const FRETS_SHOWN = 4;
 const STRING_GAP = 22,
   FRET_GAP = 24,
   LEFT = 26, // room for the fret number
-  TOP = 20, // and for the open strings' circles
+  TOP = 20, // and for the circles and crosses over the strings
   DOT = 9;
 
 /** @param label for screen readers: what the picture shows */
 export function chordDiagramSvg(strings: readonly FrettedString[], label: string): string {
-  const fretted = strings.map(s => s.fret).filter(f => f > 0);
+  const fretted = strings.flatMap(s => s.fret || []);
   // From the nut if it fits, else from the lowest fret played, with its number beside it
   const first = Math.max(0, ...fretted) <= FRETS_SHOWN ? 1 : Math.min(...fretted);
   const x = (string: number) => LEFT + string * STRING_GAP;
@@ -44,10 +44,11 @@ export function chordDiagramSvg(strings: readonly FrettedString[], label: string
   const bars = [1, 2, 3, 4]
     .map(finger => strings.flatMap((s, i) => (s.finger === finger ? [i] : [])))
     .filter(on => on.length > 1)
-    .map(on => `<path class="bar" d="M${x(on[0])} ${y(strings[on[0]].fret)}H${x(on[on.length - 1])}"/>`)
+    .map(on => `<path class="bar" d="M${x(on[0])} ${y(strings[on[0]].fret!)}H${x(on[on.length - 1])}"/>`)
     .join("");
   const marks = strings
     .map((s, i) => {
+      if (s.fret === null) return `<path class="muted" d="M${x(i) - 4} ${TOP - 14}l8 8m0 -8l-8 8"/>`;
       const role = s.root ? "root" : "tone";
       const mark = s.fret
         ? `<circle class="dot ${role}" cx="${x(i)}" cy="${y(s.fret)}" r="${DOT}"/>` +

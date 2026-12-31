@@ -2304,9 +2304,19 @@ main:has(#referenceView:not([hidden])) {
   font-weight: 500;
 }
 /* Chord shapes (src/views/fretboard.ts), as many to a row as fit; coloured as the keyboards are */
+/* Six strings need more room than four */
+article[data-page="guitar-chords"] {
+  --shape-width: 140px;
+}
+/* A key's seven chords as four and three, not six and one */
+@media (min-width: 761px) {
+  article[data-page="guitar-chords"] #ref-in-key .refShapes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 .refShapes {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--shape-width, 104px), 1fr));
   gap: 22px 8px;
   margin: 14px 0 20px;
 }
@@ -2318,7 +2328,7 @@ main:has(#referenceView:not([hidden])) {
 /* One root picked: a shape from each chord type, side by side, their names saying which chord each is */
 section.keyPicked:has(.refShapeGroup) {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--shape-width, 104px), 1fr));
   gap: 0 8px;
 }
 section.keyPicked:has(.refShapeGroup) > :not(.refShapeGroup) {
@@ -2373,6 +2383,10 @@ section.keyPicked:has(.refShapeGroup) > :not(.refShapeGroup) {
 }
 .fretboard .open.root {
   stroke: #f0c873;
+}
+.fretboard .muted {
+  stroke: var(--muted);
+  stroke-width: 1.5;
 }
 .fretboard text {
   text-anchor: middle;
