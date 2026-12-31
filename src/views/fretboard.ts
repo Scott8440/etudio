@@ -61,3 +61,72 @@ export function chordDiagramSvg(strings: readonly FrettedString[], label: string
     `aria-label="${esc(label)}"><g class="grid">${lines}</g>${top}${bars}${marks}</svg>`
   );
 }
+
+/** A note on a neck: where it's fretted and what's written in its dot */
+export interface NeckNote {
+  /** Index into the neck's strings */
+  string: number;
+  /** 0 is open */
+  fret: number;
+  label: string;
+  /** Drawn in the accent colour */
+  root: boolean;
+}
+
+export interface Neck {
+  /** The open strings' names, lowest string first */
+  strings: readonly string[];
+  /** The frets shown; from 0, the open strings and the nut are drawn too */
+  from: number;
+  to: number;
+  notes: readonly NeckNote[];
+  /** For screen readers: what the picture shows */
+  label: string;
+}
+
+/** Frets with an inlay on most guitars, up to the 15th; the 12th has two */
+const INLAYS = [3, 5, 7, 9, 12, 15];
+const NECK_FRET = 51,
+  NECK_STRING = 28,
+  NECK_LEFT = 24, // room for the strings' names
+  NECK_TOP = 16,
+  NECK_DOT = 12;
+
+/** A stretch of a guitar's neck lying flat, as tablature has it: the lowest string at the bottom, the nut on the left */
+export function neckSvg({ strings, from, to, notes, label }: Neck): string {
+  const open = from === 0;
+  const firstFret = Math.max(1, from);
+  // Open strings' notes sit left of the nut
+  const nut = NECK_LEFT + (open ? 2 * NECK_DOT + 8 : 0);
+  const x = (fret: number) => (fret === 0 ? NECK_LEFT + NECK_DOT + 2 : nut + (fret - firstFret + 0.5) * NECK_FRET);
+  const y = (string: number) => NECK_TOP + (strings.length - 1 - string) * NECK_STRING;
+  const frets = to - firstFret + 1;
+  const right = nut + frets * NECK_FRET,
+    bottom = y(0);
+  const width = right + 4,
+    height = bottom + 38;
+  const shown = Array.from({ length: frets }, (_, i) => firstFret + i);
+
+  const inlays = shown
+    .filter(f => INLAYS.includes(f))
+    .flatMap(f => (f === 12 ? [1, 3] : [2]).map(gap => [f, gap]))
+    .map(([f, gap]) => `<circle class="inlay" cx="${x(f)}" cy="${NECK_TOP + (gap + 0.5) * NECK_STRING}" r="5"/>`)
+    .join("");
+  const lines =
+    strings.map((_, i) => `<path d="M${nut} ${y(i)}H${right}"/>`).join("") +
+    Array.from({ length: frets + 1 }, (_, i) => `<path d="M${nut + i * NECK_FRET} ${NECK_TOP}V${bottom}"/>`).join("");
+  const nutLine = firstFret === 1 ? `<path class="nut" d="M${nut} ${NECK_TOP - 1}V${bottom + 1}"/>` : "";
+  const names = strings.map((s, i) => `<text x="9" y="${y(i) + 4}">${esc(s)}</text>`).join("");
+  const numbers = shown.map(f => `<text x="${x(f)}" y="${height - 6}">${f}</text>`).join("");
+  const dots = notes
+    .map(
+      n =>
+        `<circle class="dot ${n.root ? "root" : "tone"}" cx="${x(n.fret)}" cy="${y(n.string)}" r="${NECK_DOT}"/>` +
+        `<text class="finger" x="${x(n.fret)}" y="${y(n.string) + 4}">${esc(n.label)}</text>`,
+    )
+    .join("");
+  return (
+    `<svg class="fretboard neck" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" ` +
+    `aria-label="${esc(label)}">${inlays}<g class="grid">${lines}</g>${nutLine}${names}${numbers}${dots}</svg>`
+  );
+}

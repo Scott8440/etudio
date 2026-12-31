@@ -23,11 +23,13 @@ export function createReferenceView(el: HTMLElement, scroller: HTMLElement): Ref
     pick.blur(); // so Space stays the pedal
     // One in a section picks for that section only; one in the intro, for the whole page
     if ("keyPick" in pick.dataset) showKey(pick.closest("section") ?? pick.closest("article")!, pick.value);
-    // A picker whose choice is built when it's made
+    // Pickers whose choice is built when it's made, a section's taken together
     if ("fill" in pick.dataset) {
       const page = openPage();
-      const target = pick.closest("section")?.querySelector("[data-filled]");
-      if (page?.detail && target) target.innerHTML = page.detail(pick.value);
+      const section = pick.closest("section");
+      const target = section?.querySelector("[data-filled]");
+      const picks = [...(section?.querySelectorAll<HTMLSelectElement>("select[data-fill]") ?? [])];
+      if (page?.detail && target) target.innerHTML = page.detail(picks.map(p => p.value).join(" "));
     }
   });
   const openPage = () => pages.find(p => p.id === el.querySelector<HTMLElement>("article")?.dataset.page);

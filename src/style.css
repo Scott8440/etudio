@@ -2387,6 +2387,23 @@ section.keyPicked:has(.refShapeGroup) > :not(.refShapeGroup) {
 .fretboard .note.root {
   fill: #f0c873;
 }
+/* A guitar's neck (neckSvg): the whole of it scrolls sideways where it doesn't fit, rather than shrinking */
+.fretboard .inlay {
+  fill: #31353e;
+}
+.refNeck {
+  overflow-x: auto;
+  margin: 14px 0 20px;
+}
+.refNeck .fretboard {
+  margin: 0;
+  max-width: none;
+}
+.refPicks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
 .refTableWrap {
   overflow-x: auto;
   margin: 14px 0 20px;

@@ -34,7 +34,7 @@ server of our own and no telemetry.
 npm install
 npm run dev        # Vite dev server
 npm run build      # typecheck, then write dist/chord-display.html
-npm test           # Vitest: 648 tests (54 voicings) should pass
+npm test           # Vitest: 658 tests (54 voicings) should pass
 npm run typecheck
 npm run format     # Prettier, rewriting files; format:check only reports
 ```
@@ -218,7 +218,7 @@ Layers that only talk through data. Read the file before changing a layer; this 
   voicings aren't recognized.
 - **Reference pages** (`src/reference/`, `src/views/referenceView.ts`; "Chord forms", "Major and minor scales",
   "Diatonic chords", "Secondary dominants", "Modes", "Jazz voicings",
-  "Ukulele chords"): music theory to read, opened from the header like Progress (`AppState.page` "reference", a view started
+  "Guitar scales", "Ukulele chords"): music theory to read, opened from the header like Progress (`AppState.page` "reference", a view started
   like a mode; nothing plays). A page is an optional intro and sections of HTML, listed in `REFERENCE_PAGES`; the
   sidebar lists them and marks the section in view; clicking a table row picks it out and fades the rest;
   a page can put a key picker (`select[data-key-pick]`) in its intro, showing only rows tagged with that key
@@ -231,6 +231,10 @@ Layers that only talk through data. Read the file before changing a layer; this 
   (`src/views/fretboard.ts`), and `chordsInKey` the key's
   chords, shown first (a `select[data-fill]` fills its section's `[data-filled]` with the page's `detail(value)`);
   below them every chord type, with a root picker (a key picker inside a section picks for that section only).
+  Guitar scales (`src/reference/guitarScales.ts`): the whole neck (frets 0–15) and five positions named by CAGED
+  shape. Only each position's starting fret per scale is data (`Starts`); its notes are the scale's in a five-fret
+  window, which never skips one. Drawn by `neckSvg` (`src/views/fretboard.ts`); its three `data-fill` pickers reach
+  `detail` together, joined by spaces.
   Prose style: plain and factual, no hype or filler (the user's request).
 - **Tuner** (a page opened from the header, like Reference: `AppState.page` "tuner"; `src/modes/tuner.ts`,
   `src/views/tunerView.ts`, `src/audio/mic.ts`; pure parts in `src/tuner/`): reads the microphone every 50 ms.

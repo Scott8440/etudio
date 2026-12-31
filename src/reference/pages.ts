@@ -2,6 +2,7 @@
 // sidebar lists every page, with the open one's sections under it.
 import { CHORD_FORMATION } from "./chordFormation";
 import { DIATONIC_CHORDS } from "./diatonicChords";
+import { GUITAR_SCALES_PAGE } from "./guitarScales";
 import { MODES_PAGE } from "./modes";
 import { SCALES } from "./scales";
 import { SECONDARY_DOMINANTS } from "./secondaryDominants";
@@ -22,7 +23,8 @@ export interface ReferencePage {
   /** HTML before the first section, if any */
   intro?: string;
   /** What an element with `data-detail` shows when it's clicked, or a `select[data-fill]` when it's changed (built
-   *  then, not with the page), by that id or the option's value */
+   *  then, not with the page), by that id or the option's value (a section's several such
+   *  selects give their values together, in order, with spaces between) */
   detail?(id: string): string;
   sections: readonly ReferenceSection[];
 }
@@ -34,5 +36,6 @@ export const REFERENCE_PAGES: readonly ReferencePage[] = [
   SECONDARY_DOMINANTS,
   MODES_PAGE,
   VOICINGS_PAGE,
+  GUITAR_SCALES_PAGE,
   UKULELE_CHORDS,
 ];
