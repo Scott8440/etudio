@@ -62,7 +62,7 @@ describe("guitar scales", () => {
 
   it("are the usual patterns", () => {
     // G major
-    expect(shape("major", 7, "E")).toBe("2 3 5 | 2 3 5 | 2 4 5 | 2 4 5 | 3 5 | 2 3 5");
+    expect(shape("major", 7, "E")).toBe("3 5 | 2 3 5 | 2 4 5 | 2 4 5 | 3 5 | 2 3 5");
     expect(shape("major", 7, "C")).toBe("7 8 10 | 7 9 10 | 7 9 10 | 7 9 | 7 8 10 | 7 8 10");
     // A minor pentatonic's five boxes, and the blues scale's first
     expect(shape("minor-pentatonic", 9, "E")).toBe("5 8 | 5 7 | 5 7 | 5 7 | 5 8 | 5 8");
@@ -95,10 +95,27 @@ describe("guitar scales", () => {
     }
   });
 
+  it("start with the position whose lowest note is the root on the low E string, then go up the neck", () => {
+    for (const { pc, title, positions } of all) {
+      const [first] = positions;
+      const low = first.notes.reduce((a, b) => (OPEN[b.string] + b.fret < OPEN[a.string] + a.fret ? b : a));
+      expect([low.string, low.fret, low.root], title).toEqual([0, (pc + 8) % 12, true]);
+      expect(positions.map(p => p.shape).join(""), title).toBe("EDCAG");
+      // Never past the 12th fret, so the order may come round to the nut once
+      const lows = positions.map(p => p.low);
+      expect(lows.filter((l, i) => i > 0 && l < lows[i - 1]).length, title).toBeLessThanOrEqual(1);
+    }
+    expect(shape("major", 4, "E")).toBe("0 2 4 | 0 2 4 | 1 2 4 | 1 2 | 0 2 4 | 0 2 4");
+  });
+
   it("have a mode's positions the same as its parent major scale's", () => {
-    const cMajor = guitarScale("major", 0).positions.map(frets);
+    // All but the first, which starts on the mode's own root
+    const parent = guitarScale("major", 0).positions.map(frets);
     const modes = { "natural-minor": 9, dorian: 2, phrygian: 4, lydian: 5, mixolydian: 7, locrian: 11 };
-    for (const [id, pc] of Object.entries(modes)) expect(guitarScale(id, pc).positions.map(frets), id).toEqual(cMajor);
+    for (const [id, pc] of Object.entries(modes))
+      for (const p of guitarScale(id, pc).positions.slice(1))
+        // C major's own first position lacks the B below its root
+        expect([...parent, "7 8 10 | 7 8 10 | 7 9 10 | 7 9 10 | 8 10 | 7 8 10"], id).toContain(frets(p));
   });
 
   it("spell the root with the fewest accidentals", () => {

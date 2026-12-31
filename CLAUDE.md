@@ -34,7 +34,7 @@ server of our own and no telemetry.
 npm install
 npm run dev        # Vite dev server
 npm run build      # typecheck, then write dist/chord-display.html
-npm test           # Vitest: 658 tests (54 voicings) should pass
+npm test           # Vitest: 659 tests (54 voicings) should pass
 npm run typecheck
 npm run format     # Prettier, rewriting files; format:check only reports
 ```
@@ -233,7 +233,8 @@ Layers that only talk through data. Read the file before changing a layer; this 
   below them every chord type, with a root picker (a key picker inside a section picks for that section only).
   Guitar scales (`src/reference/guitarScales.ts`): the whole neck (frets 0–15) and five positions named by CAGED
   shape. Only each position's starting fret per scale is data (`Starts`); its notes are the scale's in a five-fret
-  window, which never skips one. Drawn by `neckSvg` (`src/views/fretboard.ts`); its three `data-fill` pickers reach
+  window, which never skips one. The first position (E shape) starts on the low E string's root, with nothing below it,
+  and the rest follow up the neck: the user practises from it. Drawn by `neckSvg` (`src/views/fretboard.ts`); its three `data-fill` pickers reach
   `detail` together, joined by spaces.
   Prose style: plain and factual, no hype or filler (the user's request).
 - **Tuner** (a page opened from the header, like Reference: `AppState.page` "tuner"; `src/modes/tuner.ts`,

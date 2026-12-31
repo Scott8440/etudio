@@ -12,6 +12,8 @@ import { scaleTitle } from "./scaleFigures";
 
 /** The open chord each position's shape comes from */
 export type Shape = "C" | "A" | "G" | "E" | "D";
+/** The positions in order up the neck, from the one that starts on the low E string's root */
+const UP_THE_NECK: readonly Shape[] = ["E", "D", "C", "A", "G"];
 /** The fret each position's hand starts at, counted from the root's fret on the low E string */
 type Starts = Readonly<Record<Shape, number>>;
 
@@ -108,8 +110,8 @@ export interface Position {
   notes: readonly ScaleNote[];
 }
 
-/** A scale on the neck, by its id and its root's pitch class: every note up to the last fret, and the five positions
- *  from the nut up */
+/** A scale on the neck, by its id and its root's pitch class: every note up to the last fret, and the five positions,
+ *  the one that starts on the low E string's root first (for practice: the user's request) */
 export function guitarScale(id: string, pc: number) {
   const s = ALL.find(x => x.id === id);
   if (!s) throw new Error(`Unknown guitar scale: ${id}`);
@@ -122,9 +124,17 @@ export function guitarScale(id: string, pc: number) {
   const between = (from: number, to: number) =>
     OPEN.flatMap((_, string) => Array.from({ length: to - from + 1 }, (_, i) => at(string, from + i)).flat());
 
-  const positions = (Object.keys(s.starts) as Shape[]).map((shape): Position => {
+  const rootFret = (pc - chromaOf("E") + 12) % 12;
+  const positions = UP_THE_NECK.map((shape): Position => {
+    if (shape === "E") {
+      // The one to start from: its lowest note is the root on the low E string, so the notes under that are left out
+      const start = Math.max(0, rootFret + s.starts.E);
+      const notes = withoutRepeat(between(start, start + REACH - 1)).filter(n => n.string > 0 || n.fret >= rootFret);
+      const [low, high] = span(notes);
+      return { shape, low, high, notes };
+    }
     // Worked out an octave up, clear of the nut, then brought down as far as its lowest note allows
-    const start = ((pc - chromaOf("E") + 12) % 12) + s.starts[shape] + 12;
+    const start = rootFret + s.starts[shape] + 12;
     const notes = withoutRepeat(between(start, start + REACH - 1));
     const [low, high] = span(notes);
     const down = Math.floor(low / 12) * 12;
@@ -135,7 +145,7 @@ export function guitarScale(id: string, pc: number) {
     chord: s.chord,
     tones,
     notes: between(0, LAST_FRET),
-    positions: positions.sort((a, b) => a.low - b.low || a.high - b.high),
+    positions,
   };
 }
 
@@ -246,10 +256,11 @@ ${pickers()}
       id: "positions",
       title: "Using the positions",
       html: `
-<p>A position is the part of a scale the hand can reach without moving along the neck. Each one runs from the low E string to the high E string with no notes skipped. The five overlap, and together they cover the neck. After the fifth, the first comes round again 12 frets higher.</p>
+<p>A position is the part of a scale the hand can reach without moving along the neck. Each one runs from the low E string to the high E string with no notes skipped. The five overlap, and together they cover the neck.</p>
+<p>The first position starts on the root, as the lowest note on the low E string. The others follow in order up the neck. One that would lie past the 12th fret is shown 12 frets lower, where the notes are the same an octave down.</p>
 <ul>
 <li>Give each finger its own fret. Where a position spans five frets, the index or little finger stretches one fret.</li>
-<li>To practise a position, start on its lowest root, go up to the highest note, down to the lowest, and back to the root.</li>
+<li>To practise the first position, go up from its lowest note to its highest and back down. The other positions have notes below their lowest root: start on that root, go up to the highest note, down to the lowest, and back to the root.</li>
 <li>To move between two positions, slide along one string to a note they share or to the next note of the scale.</li>
 <li>To change key, move the whole pattern. Two frets higher is a whole step higher. Patterns with open strings move too, with a finger in place of the nut.</li>
 </ul>
