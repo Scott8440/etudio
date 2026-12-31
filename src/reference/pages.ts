@@ -2,6 +2,7 @@
 // sidebar lists every page, with the open one's sections under it.
 import { CHORD_FORMATION } from "./chordFormation";
 import { DIATONIC_CHORDS } from "./diatonicChords";
+import { GUITAR_CHORDS } from "./guitarChords";
 import { GUITAR_SCALES_PAGE } from "./guitarScales";
 import { MODES_PAGE } from "./modes";
 import { SCALES } from "./scales";
@@ -36,6 +37,7 @@ export const REFERENCE_PAGES: readonly ReferencePage[] = [
   SECONDARY_DOMINANTS,
   MODES_PAGE,
   VOICINGS_PAGE,
+  GUITAR_CHORDS,
   GUITAR_SCALES_PAGE,
   UKULELE_CHORDS,
 ];

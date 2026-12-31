@@ -34,7 +34,7 @@ server of our own and no telemetry.
 npm install
 npm run dev        # Vite dev server
 npm run build      # typecheck, then write dist/chord-display.html
-npm test           # Vitest: 658 tests (54 voicings) should pass
+npm test           # Vitest: 665 tests (54 voicings) should pass
 npm run typecheck
 npm run format     # Prettier, rewriting files; format:check only reports
 ```
@@ -218,7 +218,7 @@ Layers that only talk through data. Read the file before changing a layer; this 
   voicings aren't recognized.
 - **Reference pages** (`src/reference/`, `src/views/referenceView.ts`; "Chord forms", "Major and minor scales",
   "Diatonic chords", "Secondary dominants", "Modes", "Jazz voicings",
-  "Guitar scales", "Ukulele chords"): music theory to read, opened from the header like Progress (`AppState.page` "reference", a view started
+  "Guitar chords", "Guitar scales", "Ukulele chords"): music theory to read, opened from the header like Progress (`AppState.page` "reference", a view started
   like a mode; nothing plays). A page is an optional intro and sections of HTML, listed in `REFERENCE_PAGES`; the
   sidebar lists them and marks the section in view; clicking a table row picks it out and fades the rest;
   a page can put a key picker (`select[data-key-pick]`) in its intro, showing only rows tagged with that key
@@ -226,8 +226,9 @@ Layers that only talk through data. Read the file before changing a layer; this 
   reveal in itself and a row under it holding what the page's `detail(id)` builds then (secondary dominants). Diagrams come from `pianoSvg` (`src/views/piano.ts`), and chord
   and scale facts from `chordFormula` (`src/theory/chordFormula.ts`, built on the chord templates) and `scaleFormula`
   (`src/theory/scaleFormula.ts`, tonal's scales and keys; drawn by `src/reference/scaleFigures.ts`), and the voicings page's shapes from chord practice's `VOICINGS`, never typed in.
-  Ukulele chord shapes (`src/reference/ukuleleChords.ts`) are data, frets and fingers per root, checked by
-  `tests/ukuleleChords.test.ts` against the chord templates; diagrams come from `chordDiagramSvg`
+  Guitar and ukulele chord shapes (`src/reference/guitarChords.ts`, `ukuleleChords.ts`) are data, frets and fingers per
+  root ("x" a string not played; a guitar shape's root is its lowest note), checked against the chord templates by
+  `tests/guitarChords.test.ts` and `tests/ukuleleChords.test.ts`; `chordShapes.ts` builds both pages; diagrams come from `chordDiagramSvg`
   (`src/views/fretboard.ts`), and `chordsInKey` the key's
   chords, shown first (a `select[data-fill]` fills its section's `[data-filled]` with the page's `detail(value)`);
   below them every chord type, with a root picker (a key picker inside a section picks for that section only).
