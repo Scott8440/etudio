@@ -38,6 +38,7 @@ import type { AppStore } from "../modes/performance";
 import type { AppAction, AppState, EarKind, ModeId, Settings, TheoryKind } from "../state/app";
 import type { Strictness, Subdivision } from "../timing/grid";
 import { prettyAcc, prettyText, requireKey } from "../theory";
+import { currentSong } from "../exercises/songs";
 import { VOICING_CHOICES, voicingById } from "../exercises/voicings";
 import { createFilterView, type FilterGroup } from "../views/filter";
 import { fillKeySelect } from "../views/header";
@@ -472,7 +473,13 @@ export function showControls(state: AppState) {
   $("pianoBtn").setAttribute("aria-pressed", String(s.pianoSound));
   $("progressBtn").classList.toggle("on", state.page === "progress");
   $("progressBtn").setAttribute("aria-pressed", String(state.page === "progress"));
-  $("keyPick").hidden = !page.headerKey;
+  // Song practice: only a song with a key can be transposed, and only to keys of its mode
+  const song = id === "songs" && state.page === "practice" ? currentSong(s.songs, s.songId) : null;
+  $("keyPick").hidden = !page.headerKey || (id === "songs" && !song?.key);
+  $("keyPick").title = song ? "Key to play the song in: another key transposes it" : "Key for free play";
+  const songMode = song?.key?.split(":")[1];
+  for (const el of $("keySel").querySelectorAll<HTMLOptionElement | HTMLOptGroupElement>(":scope > *"))
+    el.hidden = el.disabled = !!songMode && el.label.toLowerCase() !== songMode;
   $("freeView").hidden = page.panel !== "chordName";
   $("practice").hidden = page.panel !== "practice";
   // The Progress, Reference and Tuner pages take the whole page: no staff, no practice card

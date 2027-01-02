@@ -1,7 +1,20 @@
 // Song practice: the player's own chord progressions (from lead sheets, or songs they know), entered chord by chord and
 // played round and round. Chord changes only: no bars or timing. Pure data and functions; the mode in
 // src/modes/songPractice.ts drives it, and src/views/songEditor.ts edits the songs.
-import { chromaOf, matchTemplate, prettyAcc, templateById } from "../theory";
+import { Interval, Note } from "tonal";
+import {
+  buildKey,
+  chromaOf,
+  isKeyValue,
+  LETTERS,
+  matchTemplate,
+  prettyAcc,
+  requireKey,
+  requireTemplate,
+  romanFor,
+  templateById,
+  type KeyContext,
+} from "../theory";
 import { atInversion, inversionTones } from "./inversions";
 import { freshAttempt, trackAttempt, type ChordAttempt } from "./chordAttempt";
 import { isChord } from "./chordMatch";
@@ -21,6 +34,8 @@ export interface Song {
   /** Random UUID */
   readonly id: string;
   readonly name: string;
+  /** The key its chords are written in, a key selector value ("G:major"); absent when none was chosen */
+  readonly key?: string;
   readonly chords: readonly SongChord[];
 }
 
@@ -83,7 +98,9 @@ export function sanitizeSongs(v: unknown): Song[] {
       .map(c => songChord(c.root, c.type, c.inversion));
     if (!chords.length) return [];
     seen.add(s.id);
-    return [{ id: s.id, name: typeof s.name === "string" ? s.name.trim().slice(0, NAME_MAX) : "", chords }];
+    const name = typeof s.name === "string" ? s.name.trim().slice(0, NAME_MAX) : "";
+    const key = typeof s.key === "string" && isKeyValue(s.key) ? { key: s.key } : {};
+    return [{ id: s.id, name, ...key, chords }];
   });
 }
 
@@ -98,6 +115,7 @@ export function withSong(songs: readonly Song[], song: Song): readonly Song[] {
   const was = songs[i];
   const same =
     was.name === song.name &&
+    was.key === song.key &&
     was.chords.length === song.chords.length &&
     was.chords.every((c, j) => {
       const d = song.chords[j];
@@ -119,8 +137,46 @@ export function songPrompt({ root, type, inversion }: SongChord): ChordPrompt {
   return inversion == null ? prompt : atInversion(prompt, inversion);
 }
 
+/** A root as the key spells it, when it's one of its notes, or so far from it as written that it has no sensible degree
+ *  (the key list has F# major, not Gb, but a song in it may be written in flats) */
+function inKeySpelling(root: string, key: KeyContext): string {
+  const pc = chromaOf(root);
+  if (key.inKey.has(pc)) return key.spell[pc];
+  const degree = (LETTERS.indexOf(root[0]) - LETTERS.indexOf(key.tonic[0]) + 7) % 7;
+  const off = (pc - chromaOf(key.scale[degree]) + 12) % 12;
+  return off === 1 || off === 11 ? root : key.spell[pc];
+}
+
+/** The key a song is played in: the one picked when it's of the song's mode (major or minor), else its own; "" if it
+ *  has none */
+export const playedKey = (song: Song, picked: string): string =>
+  song.key && isKeyValue(picked) && picked.split(":")[1] === song.key.split(":")[1] ? picked : (song.key ?? "");
+
+/** What to play for a song's chords in a key (see playedKey): moved there from its own, each with its Roman numeral */
+export function songPrompts(song: Song, keyValue: string): ChordPrompt[] {
+  if (!song.key || !keyValue) return song.chords.map(songPrompt);
+  const from = requireKey(song.key),
+    to = requireKey(keyValue);
+  const move = Interval.distance(from.tonic, to.tonic);
+  return song.chords.map(c => {
+    const own = inKeySpelling(c.root, from);
+    const t = requireTemplate(c.type);
+    const tonePcs = tonesOf({ rootPc: chromaOf(own), root: own, type: c.type });
+    const numeral = romanFor({ root: own, alias: t.id, type: t.symbol, tonePcs }, from);
+    let root = c.root;
+    if (song.key !== keyValue) {
+      root = Note.transpose(own, move);
+      // No chords on double sharps or flats
+      if (root.length > 2) root = Note.simplify(root);
+    }
+    return { ...songPrompt({ ...c, root }), roman: { numeral, keyValue, filterIgnored: false } };
+  });
+}
+
 export interface SongState {
   song: Song;
+  /** The key it's being played in ("" when the song has none): its own, or the one it's transposed to */
+  keyValue: string;
   prompts: readonly ChordPrompt[];
   /** The chord to play now; after the last comes the first again */
   index: number;
@@ -146,9 +202,10 @@ export type SongAction =
   /** The keys currently held changed (MIDI numbers, low to high) */
   { type: "held"; notes: number[] } | { type: "skip" } | { type: "restart" };
 
-export const initialSong = (song: Song, held: number[] = []): SongState => ({
+export const initialSong = (song: Song, held: number[] = [], keyValue: string = song.key ?? ""): SongState => ({
   song,
-  prompts: song.chords.map(songPrompt),
+  keyValue,
+  prompts: songPrompts(song, keyValue),
   index: 0,
   tracker: freshAttempt(held),
   settling: false,
@@ -174,7 +231,7 @@ const tonesOf = (p: ChordPrompt) => {
 export function reduceSong(s: SongState, a: SongAction): SongState {
   switch (a.type) {
     case "restart":
-      return initialSong(s.song, s.tracker.prevHeld);
+      return initialSong(s.song, s.tracker.prevHeld, s.keyValue);
     case "skip":
       return { ...advance(s), tracker: freshAttempt(s.tracker.prevHeld), settling: false, lastPlayed: false };
     case "held": {
@@ -206,6 +263,9 @@ export function reduceSong(s: SongState, a: SongAction): SongState {
     }
   }
 }
+
+/** The key the chords are in, or null */
+export const songKey = (s: SongState): KeyContext | null => buildKey(s.keyValue);
 
 /** A chord type's label on the editor's buttons */
 export const songTypeLabel = (label: string) => (/^[A-Z]/.test(label) ? label : prettyAcc(label));

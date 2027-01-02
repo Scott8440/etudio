@@ -10,7 +10,8 @@ export interface PageSetup {
    *  board of large answer boxes (chord qualities), or the staff with a board of smaller boxes under it (the theory
    *  quiz), or the circle of fifths to fill in with a board under it (the circle quiz) */
   stage: "staff" | "degrees" | "answers" | "staffAnswers" | "circleAnswers";
-  /** The header Key picker (free play only: exercises name their key or have their own selector) */
+  /** The header Key picker (free play, and song practice when the song has a key: the other exercises name
+   *  their key or have their own selector) */
   headerKey: boolean;
   /** Fade the chord name out after IDLE_MS without input (and nothing sounding) */
   fadeChordWhenIdle: boolean;
@@ -53,7 +54,8 @@ export const PAGE_SETUP: Record<ModeId | EarView | TheoryView, PageSetup> = {
   reading: PRACTICE,
   chords: PRACTICE,
   progressions: PRACTICE,
-  songs: PRACTICE,
+  // A song's own key goes to the header picker, which then transposes it
+  songs: { ...PRACTICE, headerKey: true },
   scales: TIMED,
   diatonic: TIMED,
   fiveFinger: TIMED,

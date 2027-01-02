@@ -17,6 +17,7 @@ import {
 import { atInversion, inversionTones } from "../exercises/inversions";
 import { prettyAcc } from "../theory";
 import { chordSymbolHtml } from "./chordName";
+import { fillKeySelect } from "./header";
 import { esc } from "./html";
 import { songChordHtml } from "./practice";
 
@@ -37,6 +38,7 @@ export function createSongEditor(
 ): SongEditor {
   dialog.innerHTML =
     `<div class="seHead"><input type="text" class="seName" maxlength="80" placeholder="Song name" aria-label="Song name" autocomplete="off" />` +
+    `<label class="pick seKey">Key <select></select></label>` +
     `<button type="button" class="seDone">Done</button></div>` +
     `<div class="seChords"></div>` +
     `<div class="seTools"><span class="seHint" aria-live="polite"></span><span class="seActions">` +
@@ -60,9 +62,13 @@ export function createSongEditor(
     `<div class="seFoot"><button type="button" class="seDelete">Delete song</button></div>`;
   const q = <T extends HTMLElement>(s: string) => dialog.querySelector<T>(s)!;
   const name = q<HTMLInputElement>(".seName"),
+    key = q<HTMLSelectElement>(".seKey select"),
     strip = q(".seChords"),
     hint = q(".seHint"),
     del = q(".seDelete");
+
+  fillKeySelect(key);
+  key.options[0].text = "Not set";
 
   let song: Song | null = null;
   /** The chords picked, first and last (the same for one chord), or null while adding to the end */
@@ -240,6 +246,13 @@ export function createSongEditor(
     song = { ...song, name: name.value.trim() };
     on.change(song);
   });
+  // Says what key the chords are in; it doesn't change them (the header's key picker transposes)
+  key.addEventListener("change", () => {
+    if (!song) return;
+    const { key: _, ...rest } = song;
+    song = key.value ? { ...rest, key: key.value } : rest;
+    on.change(song);
+  });
   dialog.addEventListener("keydown", e => {
     if (e.key === "Enter" && e.target === name) name.blur();
     // Typing and pressing buttons here plays no notes; Space presses the button rather than the pedal
@@ -261,6 +274,7 @@ export function createSongEditor(
       note = "";
       deleting = false;
       name.value = s.name;
+      key.value = s.key ?? "";
       render();
       dialog.showModal();
       if (s.name) name.blur();

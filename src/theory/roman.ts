@@ -4,7 +4,7 @@ import type { KeyContext } from "./key";
 import { chromaOf, LETTERS, prettyAcc } from "./spelling";
 
 // Roman numeral for a chord relative to a key, e.g. V7, ii7, viiø7, ♭VII
-export function romanFor(r: ChordReading, key: KeyContext): string {
+export function romanFor(r: Pick<ChordReading, "root" | "alias" | "type" | "tonePcs">, key: KeyContext): string {
   const NUM = ["I", "II", "III", "IV", "V", "VI", "VII"];
   const deg = (LETTERS.indexOf(r.root[0]) - LETTERS.indexOf(key.tonic[0]) + 7) % 7;
   const expected = key.scale[deg];

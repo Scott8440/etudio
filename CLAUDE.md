@@ -34,7 +34,7 @@ server of our own and no telemetry.
 npm install
 npm run dev        # Vite dev server
 npm run build      # typecheck, then write dist/chord-display.html
-npm test           # Vitest: 688 tests (54 voicings) should pass
+npm test           # Vitest: 693 tests (54 voicings) should pass
 npm run typecheck
 npm run format     # Prettier, rewriting files; format:check only reports
 ```
@@ -121,7 +121,10 @@ Layers that only talk through data. Read the file before changing a layer; this 
   loops, on a wheel (`songWheelHtml`, size `wheel`) with the chords before and after always showing and a thick line where it repeats; it's redrawn only
   when something on it changes, or its turn would be cut short. Judging: a chord must be struck (not formed by letting
   go), optional tones may be left out, and more notes of the chord just played, before anything is let go, are the
-  rest of it (`settling`), so a late left hand isn't a miss. Each time through is a `songs` drill record.
+  rest of it (`settling`), so a late left hand isn't a miss. A song may have a `key`: opening it sets the header Key
+  picker (`keyValue`, shared with free play), and picking another key there (only its own mode's are offered) transposes
+  what's played (`songPrompts`), never the saved song; reopening the song goes back to its own key. Numerals on the
+  wheel are worked out in the song's own key, so they're the same in every key. Each time through is a `songs` drill record.
 - **Key rotation** (`src/exercises/keyRotation.ts`): the "Random" key option shared by drills, a new key every
   `PROMPTS_PER_KEY` (10); each drill's picker only says which keys it allows.
 - **Key progression** for exercises (the "Then" option, `src/exercises/keyOrder.ts` `nextKey`): after a run the mode
@@ -291,7 +294,7 @@ Layers that only talk through data. Read the file before changing a layer; this 
 - **Space is the pedal.** Buttons and controls blur after use (`onPress` in `src/app/dom.ts`, the `bind*` helpers in
   `controls.ts`) so Space doesn't press them again and computer keys keep working.
 - **Exercises never use the header key**: a key is part of the prompt or chosen inside the exercise; the header Key
-  picker shows in free play only.
+  picker shows in free play, and in song practice (the one exception) when the song has a key.
 - **Accidentals in text:** `prettyAcc` turns every b into ♭, so use it only on note names; for labels and prose
   use `prettyText` (`src/theory/spelling.ts`), which leaves words like "both" alone.
 - **Audio clicks:** cut a note off with `holdAt` (`cancelAndHoldAtTime`, `src/audio/tones.ts`), never

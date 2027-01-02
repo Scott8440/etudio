@@ -475,13 +475,19 @@ export function progressionDrillBody(
 }
 
 /** Once through a song's chords, judged as a whole: first try only if every chord was (a skipped one wasn't) */
-export function songDrillBody(song: Song, chordsPlayed: number, chordsFirstTry: number, ms: number): DrillBody {
+export function songDrillBody(
+  song: Song,
+  key: string,
+  chordsPlayed: number,
+  chordsFirstTry: number,
+  ms: number,
+): DrillBody {
   const chords = song.chords.length;
   return {
     kind: "drill",
     drill: "songs",
     prompt: songName(song),
-    detail: { song: song.id, chords, chordsPlayed, chordsFirstTry },
+    detail: { song: song.id, ...(key ? { key } : {}), chords, chordsPlayed, chordsFirstTry },
     outcome: chordsFirstTry === chords ? "firstTry" : "corrected",
     ms: Math.round(ms),
   };

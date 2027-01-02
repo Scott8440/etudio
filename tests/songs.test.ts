@@ -4,9 +4,12 @@ import {
   copySection,
   currentSong,
   initialSong,
+  playedKey,
   reduceSong,
   sanitizeSongs,
+  SONG_ROOT_ROWS,
   SONG_TYPE_GROUPS,
+  songPrompts,
   withSong,
   type Song,
   type SongState,
@@ -15,7 +18,7 @@ import { startSongPractice } from "../src/modes/songPractice";
 import type { RecordBody } from "../src/progress/records";
 import { createAppState, reduceApp } from "../src/state/app";
 import { createStore } from "../src/state/store";
-import { requireTemplate } from "../src/theory";
+import { chromaOf, KEY_MAJORS, KEY_MINORS, requireTemplate } from "../src/theory";
 import { songDisplay, type PracticeDisplay } from "../src/views/practice";
 
 const song = (...chords: [string, string][]): Song => ({
@@ -138,6 +141,49 @@ describe("judging", () => {
     expect(play(inv, C, [52, ...C]).index).toBe(1);
   });
 
+  it("numbers the chords in the song's key, whatever it's transposed to", () => {
+    const s: Song = {
+      ...song(["G", "maj7"], ["F", "M"], ["A", "m7b5"], ["D", "7"], ["C", "m"], ["F#", "dim"]),
+      key: "G:major",
+    };
+    const shown = (key: string) => songPrompts(s, key).map(c => `${c.root} ${c.roman!.numeral}`);
+    const numerals = ["Imaj7", "♭VII", "iiø7", "V7", "iv", "vii°"];
+    expect(shown("G:major")).toEqual(["G", "F", "A", "D", "C", "F#"].map((r, i) => `${r} ${numerals[i]}`));
+    expect(shown("Eb:major")).toEqual(["Eb", "Db", "F", "Bb", "Ab", "D"].map((r, i) => `${r} ${numerals[i]}`));
+    expect(shown("B:major")).toEqual(["B", "A", "C#", "F#", "E", "A#"].map((r, i) => `${r} ${numerals[i]}`));
+  });
+
+  it("transposes every chord by the same amount, and never to double accidentals", () => {
+    const roots = SONG_ROOT_ROWS.flat().filter(r => r !== null);
+    for (const [mode, tonics] of [
+      ["major", KEY_MAJORS],
+      ["minor", KEY_MINORS],
+    ] as const)
+      for (const from of tonics)
+        for (const to of tonics) {
+          const s: Song = { ...song(...roots.map((r): [string, string] => [r, "M"])), key: `${from}:${mode}` };
+          const by = chromaOf(to) - chromaOf(from);
+          songPrompts(s, `${to}:${mode}`).forEach((c, i) => {
+            expect((c.rootPc - chromaOf(roots[i]) - by + 24) % 12, `${roots[i]} ${from}>${to}`).toBe(0);
+            expect(c.root.length).toBeLessThan(3);
+            expect(c.roman!.numeral).toMatch(/^[♭♯]?[IV]+$/u);
+          });
+        }
+  });
+
+  it("a song written in flats is read in F# major as its own notes", () => {
+    const s: Song = { ...song(["Gb", "M"], ["Cb", "M"], ["Bb", "m"]), key: "F#:major" };
+    expect(songPrompts(s, "F#:major").map(c => `${c.root} ${c.roman!.numeral}`)).toEqual(["Gb I", "Cb IV", "Bb iii"]);
+    expect(songPrompts(s, "G:major").map(c => c.root)).toEqual(["G", "C", "B"]);
+  });
+
+  it("is played only in keys of its own mode", () => {
+    const s: Song = { ...song(["A", "m"]), key: "A:minor" };
+    expect(playedKey(s, "D:minor")).toBe("D:minor");
+    expect(playedKey(s, "D:major")).toBe("A:minor");
+    expect(playedKey(song(["A", "m"]), "D:minor")).toBe("");
+  });
+
   it("a one-chord song goes round on that chord", () => {
     expect(play(initialSong(song(["C", "M"])), C, [], C)).toMatchObject({ index: 0, passes: 2 });
   });
@@ -211,6 +257,29 @@ describe("the mode", () => {
     const n = t.displays.length;
     t.chord(C);
     expect(t.displays).toHaveLength(n);
+  });
+
+  it("a song's key goes to the key picker, which then transposes what's played", () => {
+    const inG: Song = { ...song(["G", "M"], ["C", "M"]), key: "G:major" };
+    const t = start(inG, { ...song(["A", "m"]), id: "other", key: "A:minor" }, { ...song(["E", "M"]), id: "none" });
+    const key = () => t.store.getState().settings.keyValue;
+    expect(key()).toBe("G:major");
+    t.store.dispatch({ type: "setKey", value: "C:major" });
+    expect(last(t.displays).sub).toBe("Test in C major (from G) · chord 1 of 2");
+    t.chord(C);
+    expect(last(t.displays).sub).toContain("chord 2 of 2");
+    // Saved as it was written, and renaming it keeps it transposed
+    expect(t.store.getState().settings.songs[0]).toEqual(inG);
+    t.store.dispatch({ type: "saveSong", song: { ...inG, name: "New" } });
+    expect(last(t.displays).sub).toContain("New in C major");
+    t.store.dispatch({ type: "setSong", id: "other" });
+    expect(key()).toBe("A:minor");
+    // A song without one leaves the picker alone
+    t.store.dispatch({ type: "setSong", id: "none" });
+    expect(key()).toBe("A:minor");
+    expect(last(t.displays).sub).toBe("Test · chord 1 of 1");
+    t.store.dispatch({ type: "setSong", id: "s" });
+    expect(key()).toBe("G:major");
   });
 
   it("without songs says so; picks up a new song, and ignores notes while it's edited", () => {

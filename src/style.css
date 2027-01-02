@@ -2876,6 +2876,34 @@ main:has(#tunerView:not([hidden])) {
 .whItem:not([data-place="0"]) .whNum {
   font-size: 22px;
 }
+/* Its Roman numeral, in a column down the right */
+.whRoman {
+  position: absolute;
+  right: 0.75em;
+  bottom: 0.3em;
+  font-size: 0.42em;
+  line-height: 1;
+  color: var(--accent);
+}
+#practicePrompt .whRoman .ext {
+  font-size: 0.72em;
+  vertical-align: 0.4em;
+}
+/* The chords around it are drawn smaller; their numerals less so, to stay readable */
+.whItem:not([data-place="0"]) .whRoman {
+  font-size: 0.68em;
+}
+/* and further out, since a place's scale draws its sides in: the column follows the rim, clear of the chords */
+:is(.whItem[data-place="-1"], .whItem[data-place="1"]) .whRoman {
+  right: -2.6em;
+}
+:is(.whItem[data-place="-2"], .whItem[data-place="2"]) .whRoman {
+  right: -5.6em;
+}
+/* A long name leaves room for the numeral */
+.whChord.long {
+  font-size: 0.72em;
+}
 #songOptions {
   display: flex;
   flex-direction: column;
@@ -2933,6 +2961,17 @@ main:has(#tunerView:not([hidden])) {
 .seHead {
   display: flex;
   gap: 10px;
+}
+.seKey select {
+  height: 38px;
+  padding: 0 8px;
+  border: 1px solid var(--field-line);
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--text);
+  color-scheme: dark;
+  font: inherit;
+  font-size: 15px;
 }
 .seName {
   flex: 1;
@@ -3033,4 +3072,20 @@ main:has(#tunerView:not([hidden])) {
 }
 #songEditor .seDelete {
   color: var(--warn);
+}
+@media (max-width: 760px) {
+  .seHead {
+    flex-wrap: wrap;
+  }
+  /* The key goes under the name */
+  .seName {
+    flex: 1 1 0;
+  }
+  .seKey {
+    order: 1;
+    flex: 1 0 100%;
+  }
+  .seKey select {
+    flex: 1;
+  }
 }
