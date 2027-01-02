@@ -15,6 +15,7 @@ import type { ProgressView } from "../views/progressView";
 import type { RoundVizView } from "../views/roundViz";
 import type { LadderPickView } from "../views/ladderPick";
 import type { PianoSound } from "../audio/piano";
+import type { SongEditor } from "../views/songEditor";
 import type { ReferenceView } from "../views/referenceView";
 import { startReference } from "./reference";
 import type { keepAwake } from "../app/wakeLock";
@@ -40,6 +41,7 @@ import { startProgressionPractice } from "./progressionPractice";
 import { startRoutinePractice } from "./routinePractice";
 import { startSequencePractice } from "./sequencePractice";
 import { startSightReading } from "./sightReading";
+import { startSongPractice } from "./songPractice";
 
 /** Everything any view may need; each takes its own part */
 export interface ModeDeps {
@@ -67,6 +69,8 @@ export interface ModeDeps {
     degreePad: DegreePadView;
     /** The circle of fifths to fill in (the theory quiz) */
     circleQuiz: CircleQuizView;
+    /** Where songs are entered (song practice waits while it's open) */
+    songEditor: SongEditor;
     progress: ProgressView;
     reference: ReferenceView;
     tuner: TunerView;
@@ -90,6 +94,7 @@ export const MODE_REGISTRY: Record<View, (deps: ModeDeps) => Mode> = {
   reading: startSightReading,
   chords: startChordPractice,
   progressions: startProgressionPractice,
+  songs: startSongPractice,
   // The prescriptive exercises share one runner
   scales: deps => startSequencePractice({ ...deps, id: "scales" }),
   diatonic: deps => startSequencePractice({ ...deps, id: "diatonic" }),

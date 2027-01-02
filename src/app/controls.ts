@@ -514,6 +514,7 @@ export function showControls(state: AppState) {
   $("routineStartPick").hidden = !requireRoutine(s.routine.id).startsOn;
   for (const o of $<HTMLSelectElement>("routineDir").options)
     o.text = DIRECTION_NAMES[order][o.value as CircleDirection].long;
+  $("songOptions").hidden = id !== "songs";
   $("readingOptions").hidden = id !== "reading";
   // Songs come as written; only generated lines have a length and a staff to choose
   $("readingLengthPick").hidden = $("readingRangePick").hidden = s.reading.level !== 0;

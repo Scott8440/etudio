@@ -12,6 +12,7 @@ import { sanitizeProgressionEarOptions, type ProgressionEarOptions } from "../ex
 import { sanitizeIntervalEarOptions, type IntervalEarOptions } from "../exercises/intervalEar";
 import { sanitizeKeySigOptions, type KeySigOptions } from "../exercises/keySignatures";
 import { sanitizeCircleQuizOptions, type CircleQuizOptions } from "../exercises/circleQuiz";
+import { sanitizeSongs, type Song } from "../exercises/songs";
 import { sanitizeVoicing } from "../exercises/voicings";
 import { sanitizeTunerOptions, type TunerOptions } from "../tuner/tunings";
 
@@ -20,6 +21,7 @@ export const MODES = [
   "reading",
   "chords",
   "progressions",
+  "songs",
   "scales",
   "diatonic",
   "fiveFinger",
@@ -96,6 +98,10 @@ export interface Settings {
   readonly latencyCalibrated: boolean;
   /** Play what comes in on the sampled grand piano (src/audio/piano.ts); off, the player hears their own instrument */
   readonly pianoSound: boolean;
+  /** Song practice: the player's own chord progressions, in the order they were added */
+  readonly songs: readonly Song[];
+  /** The id of the song picked; the first song when it's not one of them (see currentSong) */
+  readonly songId: string;
   /** The Tuner page: the tuning, and the pitch of A4 */
   readonly tuner: TunerOptions;
 }
@@ -188,6 +194,8 @@ export const SETTINGS: { readonly [K in SettingName]: SettingSpec<Settings[K]> }
     sanitize: (v, all) => v === true || sanitizeLatency(all?.latencyMs) !== 0,
   },
   pianoSound: { storage: saved("pianoSound", "flag"), sanitize: v => v === true },
+  songs: { storage: saved("songs", "json"), sanitize: sanitizeSongs },
+  songId: { storage: saved("songId", "string"), sanitize: v => (typeof v === "string" ? v : "") },
   tuner: { storage: saved("tuner", "json"), sanitize: sanitizeTunerOptions },
 };
 

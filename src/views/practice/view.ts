@@ -5,8 +5,8 @@ export interface PracticeDisplay {
   label: string;
   /** Prompt as HTML; empty hides it (ear training's degrees show on the circle instead) */
   promptHtml: string;
-  /** Prompt font size: one big note, a chord symbol, a row of chords, or a titled row of notes */
-  size: "note" | "chord" | "progression" | "sequence";
+  /** Prompt font size: one big note, a chord symbol, a row of chords, a titled row of notes, or song practice's wheel */
+  size: "note" | "chord" | "progression" | "sequence" | "wheel";
   /** Line under the prompt, e.g. "D♭ major seventh" */
   sub: string;
   status: "waiting" | "wrong" | "correct";

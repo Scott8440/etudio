@@ -205,6 +205,7 @@ export const DRILLS: readonly DrillKind[] = [
   "intervalEar",
   "keySig",
   "circleFifths",
+  "songs",
 ];
 
 /** Per day and drill: the share of prompts right first time (skips count against), and how many there were */
@@ -240,7 +241,7 @@ export interface WeakPrompt {
 export function weakestPrompts(records: readonly ProgressRecord[], limit = 8, minAsked = 2): WeakPrompt[] {
   const m = new Map<string, Drill[]>();
   for (const d of drills(records)) {
-    if (d.drill === "progressions") continue;
+    if (d.drill === "progressions" || d.drill === "songs") continue;
     const k = `${d.drill}|${d.prompt}`;
     m.set(k, [...(m.get(k) ?? []), d]);
   }

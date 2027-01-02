@@ -90,6 +90,7 @@ const DRILL_NAMES = {
   intervalEar: "Ear: intervals",
   keySig: "Theory: key signatures",
   circleFifths: "Theory: circle of fifths",
+  songs: "Songs",
 } as const;
 
 function table(head: string[], rows: string[][]): string {
@@ -280,7 +281,7 @@ export function createProgressView(
       const perDrill = drillsPerDay(records);
       const drillSeries = DRILLS.map((k, i) => ({
         name: DRILL_NAMES[k],
-        color: SERIES[i],
+        color: SERIES[i % SERIES.length],
         points: perDrill[k].map(d => ({ at: d.at, value: d.firstTry, note: `${d.n} prompt${d.n === 1 ? "" : "s"}` })),
       })).filter(s => s.points.length);
       const weak = weakestPrompts(records);

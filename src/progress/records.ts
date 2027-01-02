@@ -3,6 +3,7 @@
 // Kept free of browser specifics so the same records can move to a server database later: random UUID ids (no
 // clashes between devices), UTC epoch-ms times, a schema version per record, and the device that made it.
 // Pure: the builders take everything they need, including the record's id, time and device (see recorder.ts).
+import { songName, type Song } from "../exercises/songs";
 import { voicingLabel } from "../exercises/voicings";
 import type { ChordEarPrompt } from "../exercises/chordEar";
 import { numeralsText, type ProgressionEarPrompt } from "../exercises/progressionEar";
@@ -112,7 +113,8 @@ export type DrillKind =
   | "progressionEar"
   | "intervalEar"
   | "keySig"
-  | "circleFifths";
+  | "circleFifths"
+  | "songs";
 
 /** One prompt of a drill (note, chord, progression practice or ear training), answered or skipped. */
 export interface DrillBody {
@@ -468,6 +470,19 @@ export function progressionDrillBody(
     prompt: `${p.name} in ${tonic} ${mode}`,
     detail: { progression: p.id, key: p.keyValue, chords: p.chords.length, chordsFirstTry },
     outcome: !answered ? "skipped" : chordsFirstTry === p.chords.length ? "firstTry" : "corrected",
+    ms: Math.round(ms),
+  };
+}
+
+/** Once through a song's chords, judged as a whole: first try only if every chord was (a skipped one wasn't) */
+export function songDrillBody(song: Song, chordsPlayed: number, chordsFirstTry: number, ms: number): DrillBody {
+  const chords = song.chords.length;
+  return {
+    kind: "drill",
+    drill: "songs",
+    prompt: songName(song),
+    detail: { song: song.id, chords, chordsPlayed, chordsFirstTry },
+    outcome: chordsFirstTry === chords ? "firstTry" : "corrected",
     ms: Math.round(ms),
   };
 }

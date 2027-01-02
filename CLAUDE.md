@@ -34,7 +34,7 @@ server of our own and no telemetry.
 npm install
 npm run dev        # Vite dev server
 npm run build      # typecheck, then write dist/chord-display.html
-npm test           # Vitest: 666 tests (54 voicings) should pass
+npm test           # Vitest: 679 tests (54 voicings) should pass
 npm run typecheck
 npm run format     # Prettier, rewriting files; format:check only reports
 ```
@@ -113,6 +113,14 @@ Layers that only talk through data. Read the file before changing a layer; this 
   high, each the nearest above the last, so it is one exact shape; judging (`isVoiced`, used instead of `isChord`)
   wants that shape in any octave, plus the root below where `rootBelow`. "Specific inversions" becomes "Specific
   forms" (which tone is on top, rootless A or B). Only the selected types the voicing has come up, else all its own.
+- **Song practice** (mode `songs`; `src/exercises/songs.ts` pure, `src/modes/songPractice.ts`, `src/app/songs.ts`,
+  `src/views/songEditor.ts`): the player's own progressions, chord changes only (no bars or timing yet; no slash
+  chords). Songs are the setting `songs` (chords as root + template id), picked by `songId` (`currentSong`: the first
+  when it's gone). The editor saves every change as it's made, and the mode ignores notes while it's open. The song
+  loops, on a wheel (`songWheelHtml`, size `wheel`) with the chords before and after always showing; it's redrawn only
+  when something on it changes, or its turn would be cut short. Judging: a chord must be struck (not formed by letting
+  go), optional tones may be left out, and more notes of the chord just played, before anything is let go, are the
+  rest of it (`settling`), so a late left hand isn't a miss. Each time through is a `songs` drill record.
 - **Key rotation** (`src/exercises/keyRotation.ts`): the "Random" key option shared by drills, a new key every
   `PROMPTS_PER_KEY` (10); each drill's picker only says which keys it allows.
 - **Key progression** for exercises (the "Then" option, `src/exercises/keyOrder.ts` `nextKey`): after a run the mode
