@@ -117,7 +117,7 @@ Layers that only talk through data. Read the file before changing a layer; this 
   `src/views/songEditor.ts`): the player's own progressions, chord changes only (no bars or timing yet; no slash
   chords). Songs are the setting `songs` (chords as root + template id), picked by `songId` (`currentSong`: the first
   when it's gone). The editor saves every change as it's made, and the mode ignores notes while it's open. The song
-  loops, on a wheel (`songWheelHtml`, size `wheel`) with the chords before and after always showing; it's redrawn only
+  loops, on a wheel (`songWheelHtml`, size `wheel`) with the chords before and after always showing and a thick line where it repeats; it's redrawn only
   when something on it changes, or its turn would be cut short. Judging: a chord must be struck (not formed by letting
   go), optional tones may be left out, and more notes of the chord just played, before anything is let go, are the
   rest of it (`settling`), so a late left hand isn't a miss. Each time through is a `songs` drill record.

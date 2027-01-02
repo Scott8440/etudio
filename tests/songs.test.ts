@@ -112,11 +112,17 @@ describe("judging", () => {
 describe("the wheel", () => {
   it("always has the chords before and after, wrapping round", () => {
     const html = songDisplay(initialSong(song(["C", "M"], ["F", "M"], ["Bb", "7"])), false).promptHtml;
-    const at = (p: number) => html.split(`data-place="${p}"`)[1].split("</div>")[0];
+    const at = (p: number) => html.match(new RegExp(`class="whItem[^"]*" data-place="${p}">(.*?)</div>`))![1];
     expect(at(-1)).toContain("♭");
     expect(at(0)).toContain("C");
     expect(at(1)).toContain("F");
     expect(html).not.toContain("turned");
+    // The line where the song repeats is above its first chord, wherever that shows
+    const seams = (h: string) => [...h.matchAll(/class="whSeam" data-place="(-?\d)"/g)].map(m => m[1]);
+    expect(seams(html)).toEqual(["0"]);
+    const long = song(["C", "M"], ["F", "M"], ["G", "M"], ["A", "m"], ["D", "m"], ["E", "m"]);
+    expect(seams(songDisplay({ ...initialSong(long), index: 5 }, true).promptHtml)).toEqual(["1"]);
+    expect(seams(songDisplay({ ...initialSong(long), index: 3 }, true).promptHtml)).toEqual([]);
   });
 });
 

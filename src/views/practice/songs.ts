@@ -15,7 +15,10 @@ export function songWheelHtml(s: SongState, turned: boolean): string {
     const i = (((s.index + p) % n) + n) % n;
     const c = s.prompts[i];
     const played = p === -1 && s.lastPlayed ? " played" : "";
+    // The song starts over here: a thick line above its first chord
+    const seam = i === 0 ? `<div class="whSeam" data-place="${p}"></div>` : "";
     return (
+      seam +
       `<div class="whItem${played}" data-place="${p}"><span class="whChord"><span class="whNum">${i + 1}</span>` +
       `${chordSymbolHtml(c.root, requireTemplate(c.type).symbol)}</span></div>`
     );

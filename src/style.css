@@ -2803,11 +2803,51 @@ main:has(#tunerView:not([hidden])) {
   --s0: 0.2;
   --o0: 0;
 }
+/* Where the song repeats: a thick line between its last chord and its first, turning with them. Its place is that of
+   the chord under it */
+.whSeam {
+  position: absolute;
+  inset: calc(50% - 3px) 0 auto;
+  height: 6px;
+  background: var(--accent);
+  transform: translateY(var(--y));
+  opacity: var(--o, 1);
+}
+.whSeam[data-place="-2"] {
+  --y: -2.25em;
+  --o: 0;
+  --y0: -1.65em;
+}
+.whSeam[data-place="-1"] {
+  --y: -1.65em;
+  --y0: -0.75em;
+}
+.whSeam[data-place="0"] {
+  --y: -0.75em;
+  --y0: 0.75em;
+}
+.whSeam[data-place="1"] {
+  --y: 0.75em;
+  --y0: 1.65em;
+}
+.whSeam[data-place="2"] {
+  --y: 1.65em;
+  --y0: 2.25em;
+}
 .whItem.played {
   color: var(--ok);
 }
 .turned .whItem {
   animation: whTurn 0.24s ease-out;
+}
+.turned .whSeam {
+  animation: whSeam 0.24s ease-out;
+}
+@keyframes whSeam {
+  from {
+    transform: translateY(var(--y0));
+    opacity: 1;
+  }
 }
 @keyframes whTurn {
   from {
@@ -2816,7 +2856,7 @@ main:has(#tunerView:not([hidden])) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .turned .whItem {
+  .turned :is(.whItem, .whSeam) {
     animation: none;
   }
 }
