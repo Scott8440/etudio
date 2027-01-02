@@ -3,7 +3,7 @@
 // Kept free of browser specifics so the same records can move to a server database later: random UUID ids (no
 // clashes between devices), UTC epoch-ms times, a schema version per record, and the device that made it.
 // Pure: the builders take everything they need, including the record's id, time and device (see recorder.ts).
-import { songName, type Song } from "../exercises/songs";
+import { songChords, songName, type Song } from "../exercises/songs";
 import { voicingLabel } from "../exercises/voicings";
 import type { ChordEarPrompt } from "../exercises/chordEar";
 import { numeralsText, type ProgressionEarPrompt } from "../exercises/progressionEar";
@@ -482,7 +482,7 @@ export function songDrillBody(
   chordsFirstTry: number,
   ms: number,
 ): DrillBody {
-  const chords = song.chords.length;
+  const chords = songChords(song).length;
   return {
     kind: "drill",
     drill: "songs",

@@ -10,7 +10,7 @@ export function setUpSongs(store: AppStore): SongEditor {
   const editor = createSongEditor($<HTMLDialogElement>("songEditor"), {
     change: song => {
       // A new song is saved with its first chord
-      if (song.chords.length || store.getState().settings.songs.some(s => s.id === song.id))
+      if (song.sections.length || store.getState().settings.songs.some(s => s.id === song.id))
         store.dispatch({ type: "saveSong", song });
     },
     remove: song => store.dispatch({ type: "deleteSong", id: song.id }),
@@ -31,7 +31,7 @@ export function setUpSongs(store: AppStore): SongEditor {
     store.dispatch({ type: "setSong", id: select.value });
     select.blur(); // so computer-key note input keeps working
   };
-  onPress("songNew", () => editor.open({ id: uuid(), name: "", chords: [] }));
+  onPress("songNew", () => editor.open({ id: uuid(), name: "", sections: [] }));
   onPress("songEdit", () => {
     const song = picked(store.getState().settings);
     if (song) editor.open(song);

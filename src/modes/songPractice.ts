@@ -33,7 +33,7 @@ export function startSongPractice({
   };
   const begin = (): SongState | null => {
     const song = picked();
-    if (!song?.chords.length) return null;
+    if (!song) return null;
     return initialSong(song, heldNotes(store.getState()), playedKey(song, store.getState().settings.keyValue));
   };
   openKey();

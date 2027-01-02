@@ -35,8 +35,9 @@ export function songWheelHtml(s: SongState, turned: boolean): string {
     const i = (((s.index + p) % n) + n) % n;
     const c = s.prompts[i];
     const played = p === -1 && s.lastPlayed ? " played" : "";
-    // The song starts over here: a thick line above its first chord
-    const seam = i === 0 ? `<div class="whSeam" data-place="${p}"></div>` : "";
+    // A line above a section's first chord, and a thick one above the song's, where it starts over
+    const line = i === 0 ? "whSeam" : s.starts.includes(i) ? "whSeam section" : "";
+    const seam = line ? `<div class="${line}" data-place="${p}"></div>` : "";
     return (
       seam +
       `<div class="whItem${played}" data-place="${p}"><span class="whChord${chordName(c).length > LONG_NAME ? " long" : ""}"><span class="whNum">${i + 1}</span>` +

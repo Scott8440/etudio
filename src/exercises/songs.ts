@@ -30,14 +30,20 @@ export interface SongChord {
   readonly inversion?: number;
 }
 
+/** Chords in order, such as a verse. Repeats are copies: changing one leaves the others */
+export type SongSection = readonly SongChord[];
+
 export interface Song {
   /** Random UUID */
   readonly id: string;
   readonly name: string;
   /** The key its chords are written in, a key selector value ("G:major"); absent when none was chosen */
   readonly key?: string;
-  readonly chords: readonly SongChord[];
+  /** In the order they're played; none is empty once saved */
+  readonly sections: readonly SongSection[];
 }
+
+export const songChords = (s: Song): SongChord[] => s.sections.flat();
 
 /** The roots on offer, by letter (C to B): sharp, natural and flat rows, null where the name isn't one chords use */
 export const SONG_ROOT_ROWS: readonly (readonly (string | null)[])[] = [
@@ -86,27 +92,40 @@ export const songChord = (root: string, type: string, inversion?: unknown): Song
     ? { root, type, inversion: inversion as number }
     : { root, type };
 
-/** The saved songs that can be used; ones without chords (or with a repeated id) are dropped, as are unknown chords */
+/** The saved songs that can be used; ones without chords (or with a repeated id) are dropped, as are unknown chords.
+ *  Songs saved before there were sections have one list of `chords`, which becomes one section */
 export function sanitizeSongs(v: unknown): Song[] {
   if (!Array.isArray(v)) return [];
   const seen = new Set<string>();
   return v.flatMap((s: unknown) => {
-    if (!isObj(s) || typeof s.id !== "string" || !s.id || seen.has(s.id) || !Array.isArray(s.chords)) return [];
-    const chords = s.chords
-      .filter(isSongChord)
-      .slice(0, CHORDS_MAX)
-      .map(c => songChord(c.root, c.type, c.inversion));
-    if (!chords.length) return [];
+    if (!isObj(s) || typeof s.id !== "string" || !s.id || seen.has(s.id)) return [];
+    let room = CHORDS_MAX;
+    const sections = (Array.isArray(s.sections) ? s.sections : [s.chords])
+      .map((chords: unknown) => {
+        if (!Array.isArray(chords)) return [];
+        const kept = chords
+          .filter(isSongChord)
+          .slice(0, room)
+          .map(c => songChord(c.root, c.type, c.inversion));
+        room -= kept.length;
+        return kept;
+      })
+      .filter(chords => chords.length);
+    if (!sections.length) return [];
     seen.add(s.id);
     const name = typeof s.name === "string" ? s.name.trim().slice(0, NAME_MAX) : "";
     const key = typeof s.key === "string" && isKeyValue(s.key) ? { key: s.key } : {};
-    return [{ id: s.id, name, ...key, chords }];
+    return [{ id: s.id, name, ...key, sections }];
   });
 }
 
 /** The song picked, or the first when it's gone; null when there are none */
 export const currentSong = (songs: readonly Song[], id: string): Song | null =>
   songs.find(s => s.id === id) ?? songs[0] ?? null;
+
+const sameChords = (a: SongSection, b: SongSection) =>
+  a.length === b.length &&
+  a.every((c, i) => c.root === b[i].root && c.type === b[i].type && c.inversion === b[i].inversion);
 
 /** The songs with this one put in place of its earlier version, or added at the end; the same list if nothing changed */
 export function withSong(songs: readonly Song[], song: Song): readonly Song[] {
@@ -116,20 +135,38 @@ export function withSong(songs: readonly Song[], song: Song): readonly Song[] {
   const same =
     was.name === song.name &&
     was.key === song.key &&
-    was.chords.length === song.chords.length &&
-    was.chords.every((c, j) => {
-      const d = song.chords[j];
-      return c.root === d.root && c.type === d.type && c.inversion === d.inversion;
-    });
+    was.sections.length === song.sections.length &&
+    was.sections.every((chords, j) => sameChords(chords, song.sections[j]));
   return same ? songs : songs.map((s, j) => (j === i ? song : s));
 }
 
-/** The chords with the section `from`–`to` (inclusive) copied in before index `at` */
-export const copySection = (chords: readonly SongChord[], from: number, to: number, at: number): SongChord[] => [
-  ...chords.slice(0, at),
-  ...chords.slice(from, to + 1),
-  ...chords.slice(at),
-];
+/** The sections' letters: A, B, C … in order of appearance, a repeated section having the letter it had before. "" for
+ *  one with no chords yet */
+export function sectionLabels(sections: readonly SongSection[]): string[] {
+  const letters = new Map<string, string>();
+  return sections.map(chords => {
+    if (!chords.length) return "";
+    const id = JSON.stringify(chords.map(c => [c.root, c.type, c.inversion ?? null]));
+    const n = letters.size;
+    if (!letters.has(id)) letters.set(id, String.fromCharCode(65 + (n % 26)) + (n < 26 ? "" : Math.floor(n / 26) + 1));
+    return letters.get(id)!;
+  });
+}
+
+/** Section `s` cut in two, its chord `c` starting the second */
+export const splitSection = (sections: readonly SongSection[], s: number, c: number): SongSection[] =>
+  sections.flatMap((chords, i) => (i === s ? [chords.slice(0, c), chords.slice(c)] : [chords]));
+
+/** Section `s` joined to the end of the one before it */
+export const joinSection = (sections: readonly SongSection[], s: number): SongSection[] =>
+  sections.flatMap((chords, i) => (i === s ? [] : [i === s - 1 ? [...chords, ...sections[s]] : chords]));
+
+/** Section `from` moved to sit before the one now at `before` (the number of sections: at the end) */
+export function moveSection(sections: readonly SongSection[], from: number, before: number): SongSection[] {
+  const rest = sections.filter((_, i) => i !== from);
+  rest.splice(before > from ? before - 1 : before, 0, sections[from]);
+  return rest;
+}
 
 /** What to play for it */
 export function songPrompt({ root, type, inversion }: SongChord): ChordPrompt {
@@ -154,11 +191,11 @@ export const playedKey = (song: Song, picked: string): string =>
 
 /** What to play for a song's chords in a key (see playedKey): moved there from its own, each with its Roman numeral */
 export function songPrompts(song: Song, keyValue: string): ChordPrompt[] {
-  if (!song.key || !keyValue) return song.chords.map(songPrompt);
+  if (!song.key || !keyValue) return songChords(song).map(songPrompt);
   const from = requireKey(song.key),
     to = requireKey(keyValue);
   const move = Interval.distance(from.tonic, to.tonic);
-  return song.chords.map(c => {
+  return songChords(song).map(c => {
     const own = inKeySpelling(c.root, from);
     const t = requireTemplate(c.type);
     const tonePcs = tonesOf({ rootPc: chromaOf(own), root: own, type: c.type });
@@ -178,6 +215,8 @@ export interface SongState {
   /** The key it's being played in ("" when the song has none): its own, or the one it's transposed to */
   keyValue: string;
   prompts: readonly ChordPrompt[];
+  /** The chords that begin a section, by index (the first one always does) */
+  starts: readonly number[];
   /** The chord to play now; after the last comes the first again */
   index: number;
   tracker: ChordAttempt;
@@ -206,6 +245,7 @@ export const initialSong = (song: Song, held: number[] = [], keyValue: string = 
   song,
   keyValue,
   prompts: songPrompts(song, keyValue),
+  starts: song.sections.map((_, i) => song.sections.slice(0, i).flat().length),
   index: 0,
   tracker: freshAttempt(held),
   settling: false,

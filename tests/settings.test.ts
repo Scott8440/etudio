@@ -30,7 +30,7 @@ const changes: AppAction[] = [
   { type: "setKey", value: "Bb:minor" },
   { type: "setMode", mode: "ear" },
   { type: "setEarKind", kind: "chords" },
-  { type: "saveSong", song: { id: "b", name: "Waltz", chords: [{ root: "Db", type: "maj7" }] } },
+  { type: "saveSong", song: { id: "b", name: "Waltz", sections: [[{ root: "Db", type: "maj7" }]] } },
   { type: "setChordTypes", types: ["M", "m", "7"] },
   { type: "setPromptStyle", style: "roman" },
   { type: "setInversions", on: true },
@@ -195,7 +195,7 @@ describe("one ear training mode", () => {
 });
 
 describe("setters", () => {
-  const SONGS = { songs: [{ id: "a", name: "Blues", chords: [{ root: "C", type: "7" }] }], songId: "a" };
+  const SONGS = { songs: [{ id: "a", name: "Blues", sections: [[{ root: "C", type: "7" }]] }], songId: "a" };
   /** For each setter, an action that sets what's already there (TypeScript makes sure every setter is here) */
   const unchanged: Record<Exclude<AppAction["type"], "input">, (s: AppState) => AppAction> = {
     setKey: s => ({ type: "setKey", value: s.settings.keyValue }),
@@ -220,7 +220,10 @@ describe("setters", () => {
     setTheoryKind: s => ({ type: "setTheoryKind", kind: s.settings.theoryKind }),
     setCircleQuizOptions: s => ({ type: "setCircleQuizOptions", options: { ...s.settings.circleQuiz } }),
     setTunerOptions: s => ({ type: "setTunerOptions", options: { ...s.settings.tuner } }),
-    saveSong: s => ({ type: "saveSong", song: { ...s.settings.songs[0], chords: [...s.settings.songs[0].chords] } }),
+    saveSong: s => ({
+      type: "saveSong",
+      song: { ...s.settings.songs[0], sections: [...s.settings.songs[0].sections] },
+    }),
     deleteSong: () => ({ type: "deleteSong", id: "no such song" }),
     setSong: s => ({ type: "setSong", id: s.settings.songId }),
     setLatency: s => ({ type: "setLatency", ms: s.settings.latencyMs }),

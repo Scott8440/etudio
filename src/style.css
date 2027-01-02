@@ -2813,6 +2813,12 @@ main:has(#tunerView:not([hidden])) {
   transform: translateY(var(--y));
   opacity: var(--o, 1);
 }
+/* A section's start: a thinner line */
+.whSeam.section {
+  inset: calc(50% - 1px) 0 auto;
+  height: 2px;
+  background: var(--muted);
+}
 .whSeam[data-place="-2"] {
   --y: -2.25em;
   --o: 0;
@@ -2993,13 +2999,98 @@ main:has(#tunerView:not([hidden])) {
   font-weight: 600;
 }
 .seChords {
+  position: relative;
+  max-height: 38vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 3px;
+}
+/* A section: its handle, then its chords; a line between it and the next */
+.seSection {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 8px 0;
+}
+.seSection + .seSection {
+  border-top: 2px solid #4a505a;
+}
+.seSide {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+}
+.seRow {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
-  flex: none;
   gap: 6px;
-  max-height: 30vh;
-  overflow-y: auto;
-  padding: 3px;
+}
+#songEditor .seHandle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 46px;
+  padding: 0 8px;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: grab;
+  touch-action: none; /* a finger on it drags the section rather than scrolling */
+}
+.seHandle span {
+  color: var(--muted);
+}
+#songEditor .seDrop {
+  padding: 0 7px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+.seSection.dragging {
+  z-index: 1;
+  background: var(--panel);
+  opacity: 0.85;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+}
+.seSection.dragging .seHandle {
+  cursor: grabbing;
+}
+/* Where a dragged section would go */
+.seSection:is(.dropBefore, .dropAfter)::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: -3px 0 auto;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.seSection.dropAfter::before {
+  inset: auto 0 -2px;
+}
+.seAddRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 2px solid #4a505a;
+}
+#songEditor .seAdd {
+  border-style: dashed;
+}
+#songEditor .seAdd.dropOn {
+  border-color: var(--accent);
+  background: rgba(232, 180, 76, 0.3);
+}
+.seRepeat span {
+  color: var(--muted);
+  font-family: Georgia, "Times New Roman", serif;
+}
+.seRepeat .ext {
+  font-size: 0.7em;
+  vertical-align: 0.4em;
 }
 #songEditor .seChord {
   min-width: 48px;

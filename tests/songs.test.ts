@@ -1,17 +1,21 @@
 // Song practice: saved songs, judging chord by chord round and round, the wheel, and the mode against fakes.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  copySection,
   currentSong,
   initialSong,
+  joinSection,
+  moveSection,
   playedKey,
   reduceSong,
   sanitizeSongs,
+  sectionLabels,
   SONG_ROOT_ROWS,
   SONG_TYPE_GROUPS,
   songPrompts,
+  splitSection,
   withSong,
   type Song,
+  type SongSection,
   type SongState,
 } from "../src/exercises/songs";
 import { startSongPractice } from "../src/modes/songPractice";
@@ -24,7 +28,7 @@ import { songDisplay, type PracticeDisplay } from "../src/views/practice";
 const song = (...chords: [string, string][]): Song => ({
   id: "s",
   name: "Test",
-  chords: chords.map(([root, type]) => ({ root, type })),
+  sections: [chords.map(([root, type]) => ({ root, type }))],
 });
 /** Feeds each set of held keys in turn */
 const play = (s: SongState, ...held: number[][]) =>
@@ -42,37 +46,59 @@ describe("saved songs", () => {
       sanitizeSongs([
         good,
         good, // the same id again
-        { id: "x", name: 3, chords: [{ root: "H", type: "M" }, { root: "C", type: "nope" }, null, good.chords[0]] },
-        { id: "empty", name: "", chords: [] },
+        {
+          id: "x",
+          name: 3,
+          chords: [{ root: "H", type: "M" }, { root: "C", type: "nope" }, null, { root: "C", type: "M" }],
+        },
+        { id: "empty", name: "", sections: [[], "junk"] },
         "junk",
       ]),
-    ).toEqual([good, { id: "x", name: "", chords: [{ root: "C", type: "M" }] }]);
+    ).toEqual([good, { id: "x", name: "", sections: [[{ root: "C", type: "M" }]] }]);
   });
 
   it("keeps an inversion the chord has, and drops one it doesn't", () => {
     const chords = (inversion: unknown, type = "M") =>
-      sanitizeSongs([{ id: "i", name: "", chords: [{ root: "C", type, inversion }] }])[0].chords[0];
+      sanitizeSongs([{ id: "i", name: "", chords: [{ root: "C", type, inversion }] }])[0].sections[0][0];
     expect(chords(0)).toEqual({ root: "C", type: "M", inversion: 0 });
     expect(chords(3)).toEqual({ root: "C", type: "M" });
     expect(chords(3, "7")).toEqual({ root: "C", type: "7", inversion: 3 });
     expect(chords("1")).toEqual({ root: "C", type: "M" });
-    const a = { ...song(), chords: [chords(0)] };
-    expect(withSong([a], { ...a, chords: [chords(1)] })[0].chords[0].inversion).toBe(1);
+    const a = { ...song(), sections: [[chords(0)]] };
+    expect(withSong([a], { ...a, sections: [[chords(1)]] })[0].sections[0][0].inversion).toBe(1);
   });
 
   it("adds, replaces, and returns the same list when nothing changed", () => {
     const a = song(["C", "M"]),
       list = withSong([], a);
     expect(list).toEqual([a]);
-    expect(withSong(list, { ...a, chords: [...a.chords] })).toBe(list);
+    expect(withSong(list, { ...a, sections: [[...a.sections[0]]] })).toBe(list);
     expect(withSong(list, { ...a, name: "New" })[0].name).toBe("New");
   });
 
-  it("copies a section to the end, or right after itself", () => {
-    const names = (c: readonly { root: string }[]) => c.map(x => x.root).join("");
-    const abcd = song(["A", "M"], ["B", "M"], ["C", "M"], ["D", "M"]).chords;
-    expect(names(copySection(abcd, 0, 1, 4))).toBe("ABCDAB");
-    expect(names(copySection(abcd, 1, 2, 3))).toBe("ABCBCD");
+  const names = (sections: readonly SongSection[]) => sections.map(x => x.map(c => c.root).join("")).join(" ");
+  const sections = (text: string): SongSection[] => text.split(" ").map(x => [...x].map(root => ({ root, type: "M" })));
+
+  it("reads a song saved before there were sections as one, and keeps sections", () => {
+    const [old] = sanitizeSongs([{ id: "o", name: "", chords: sections("CF")[0] }]);
+    expect(names(old.sections)).toBe("CF");
+    const s = { id: "o", name: "", sections: sections("CF GA") };
+    expect(sanitizeSongs([s])).toEqual([s]);
+    // Where the sections are cut is a change too
+    expect(withSong([s], { ...s, sections: sections("CFG A") })[0].sections).toHaveLength(2);
+    expect(names(withSong([s], { ...s, sections: sections("CFG A") })[0].sections)).toBe("CFG A");
+  });
+
+  it("splits, joins and moves sections", () => {
+    expect(names(splitSection(sections("AB CDE"), 1, 1))).toBe("AB C DE");
+    expect(names(joinSection(sections("AB C DE"), 1))).toBe("ABC DE");
+    const abc = sections("A B C");
+    expect([0, 1, 2, 3].map(to => names(moveSection(abc, 0, to)))).toEqual(["A B C", "A B C", "B A C", "B C A"]);
+    expect([0, 1, 2, 3].map(to => names(moveSection(abc, 2, to)))).toEqual(["C A B", "A C B", "A B C", "A B C"]);
+  });
+
+  it("letters sections, a repeat having the same letter", () => {
+    expect(sectionLabels([...sections("CF CF GA CF"), []])).toEqual(["A", "A", "B", "A", ""]);
   });
 
   it("the picked song falls back to the first", () => {
@@ -130,7 +156,12 @@ describe("judging", () => {
     const inv = initialSong({
       id: "s",
       name: "",
-      chords: [{ root: "C", type: "M", inversion: 1 }, song(["F", "M"]).chords[0]],
+      sections: [
+        [
+          { root: "C", type: "M", inversion: 1 },
+          { root: "F", type: "M" },
+        ],
+      ],
     });
     expect(songDisplay(inv, false).sub).toContain("1st inversion");
     expect(songDisplay(inv, false).promptHtml).toContain("/E");
@@ -190,6 +221,17 @@ describe("judging", () => {
 });
 
 describe("the wheel", () => {
+  it("has a line where a section starts, and a thick one where the song does", () => {
+    const [c] = song(["C", "M"]).sections[0];
+    const s = initialSong({ id: "s", name: "", sections: [[c, c], [c], [c, c]] });
+    expect(s.starts).toEqual([0, 2, 3]);
+    const lines = (index: number) =>
+      [...songDisplay({ ...s, index }, false).promptHtml.matchAll(/class="(whSeam[^"]*)" data-place="(-?\d)"/g)].map(
+        m => `${m[1]} ${m[2]}`,
+      );
+    expect(lines(1)).toEqual(["whSeam -1", "whSeam section 1", "whSeam section 2"]);
+  });
+
   it("always has the chords before and after, wrapping round", () => {
     const html = songDisplay(initialSong(song(["C", "M"], ["F", "M"], ["Bb", "7"])), false).promptHtml;
     const at = (p: number) => html.match(new RegExp(`class="whItem[^"]*" data-place="${p}">(.*?)</div>`))![1];

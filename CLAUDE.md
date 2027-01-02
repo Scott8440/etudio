@@ -34,7 +34,7 @@ server of our own and no telemetry.
 npm install
 npm run dev        # Vite dev server
 npm run build      # typecheck, then write dist/chord-display.html
-npm test           # Vitest: 693 tests (54 voicings) should pass
+npm test           # Vitest: 696 tests (54 voicings) should pass
 npm run typecheck
 npm run format     # Prettier, rewriting files; format:check only reports
 ```
@@ -115,10 +115,11 @@ Layers that only talk through data. Read the file before changing a layer; this 
   forms" (which tone is on top, rootless A or B). Only the selected types the voicing has come up, else all its own.
 - **Song practice** (mode `songs`; `src/exercises/songs.ts` pure, `src/modes/songPractice.ts`, `src/app/songs.ts`,
   `src/views/songEditor.ts`): the player's own progressions, chord changes only (no bars or timing yet; no slash
-  chords beyond inversions, which are `SongChord.inversion`, any when absent). Songs are the setting `songs` (chords as root + template id), picked by `songId` (`currentSong`: the first
-  when it's gone). The editor saves every change as it's made (with Undo while it's open), repeats
-  a picked section (a run of chords; the copies are plain chords, songs have no section structure), and the mode ignores notes while it's open. The song
-  loops, on a wheel (`songWheelHtml`, size `wheel`) with the chords before and after always showing and a thick line where it repeats; it's redrawn only
+  chords beyond inversions, which are `SongChord.inversion`, any when absent). Songs are the setting `songs` (`sections` of chords as root + template id; a song saved with one `chords` list loads as one section), picked by `songId` (`currentSong`: the first
+  when it's gone). The editor saves every change as it's made (with Undo while it's open), stacks the
+  sections with a line between them, moves them by dragging (pointer events, so touch works) and repeats them as copies; their letters are worked out
+  (`sectionLabels`: equal sections share one), not saved. The mode ignores notes while it's open. The song
+  loops, on a wheel (`songWheelHtml`, size `wheel`) with the chords before and after always showing, a thin line between sections and a thick one where it repeats; it's redrawn only
   when something on it changes, or its turn would be cut short. Judging: a chord must be struck (not formed by letting
   go), optional tones may be left out, and more notes of the chord just played, before anything is let go, are the
   rest of it (`settling`), so a late left hand isn't a miss. A song may have a `key`: opening it sets the header Key
