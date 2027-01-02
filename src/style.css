@@ -2904,6 +2904,10 @@ main:has(#tunerView:not([hidden])) {
   flex-direction: column;
   gap: 14px;
 }
+/* Taller than the screen, it scrolls; its parts never squash into each other */
+#songEditor > * {
+  flex: none;
+}
 #songEditor::backdrop {
   background: rgba(8, 9, 11, 0.7);
 }
@@ -2972,12 +2976,18 @@ main:has(#tunerView:not([hidden])) {
 }
 .seTools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-height: 38px;
 }
+.seActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 .seHint {
-  flex: 1;
+  flex: 1 1 200px;
   color: var(--muted);
   font-size: 14px;
 }

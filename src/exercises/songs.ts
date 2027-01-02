@@ -54,7 +54,7 @@ export const SONG_TYPE_GROUPS: typeof CHORD_PRACTICE_GROUPS = [
 ];
 
 const NAME_MAX = 80;
-const CHORDS_MAX = 1000;
+export const CHORDS_MAX = 1000;
 export const UNTITLED = "Untitled";
 export const songName = (s: Song) => s.name || UNTITLED;
 
@@ -93,6 +93,13 @@ export function withSong(songs: readonly Song[], song: Song): readonly Song[] {
     was.chords.every((c, j) => c.root === song.chords[j].root && c.type === song.chords[j].type);
   return same ? songs : songs.map((s, j) => (j === i ? song : s));
 }
+
+/** The chords with the section `from`–`to` (inclusive) copied in before index `at` */
+export const copySection = (chords: readonly SongChord[], from: number, to: number, at: number): SongChord[] => [
+  ...chords.slice(0, at),
+  ...chords.slice(from, to + 1),
+  ...chords.slice(at),
+];
 
 const promptOf = (c: SongChord): ChordPrompt => ({ rootPc: chromaOf(c.root), root: c.root, type: c.type });
 

@@ -1,6 +1,7 @@
 // Song practice: saved songs, judging chord by chord round and round, the wheel, and the mode against fakes.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  copySection,
   currentSong,
   initialSong,
   reduceSong,
@@ -51,6 +52,13 @@ describe("saved songs", () => {
     expect(list).toEqual([a]);
     expect(withSong(list, { ...a, chords: [...a.chords] })).toBe(list);
     expect(withSong(list, { ...a, name: "New" })[0].name).toBe("New");
+  });
+
+  it("copies a section to the end, or right after itself", () => {
+    const names = (c: readonly { root: string }[]) => c.map(x => x.root).join("");
+    const abcd = song(["A", "M"], ["B", "M"], ["C", "M"], ["D", "M"]).chords;
+    expect(names(copySection(abcd, 0, 1, 4))).toBe("ABCDAB");
+    expect(names(copySection(abcd, 1, 2, 3))).toBe("ABCBCD");
   });
 
   it("the picked song falls back to the first", () => {
