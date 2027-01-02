@@ -53,6 +53,7 @@ export const PAGE_SETUP: Record<ModeId | EarView | TheoryView, PageSetup> = {
   reading: PRACTICE,
   chords: PRACTICE,
   progressions: PRACTICE,
+  songs: PRACTICE,
   scales: TIMED,
   diatonic: TIMED,
   fiveFinger: TIMED,

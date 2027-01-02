@@ -34,6 +34,11 @@ export const MODE_INFO: Readonly<Record<ModeId, ModeInfo>> = {
     about: "Play common progressions, chord by chord",
     icon: '<rect x="2" y="8" width="5" height="8" rx="1"/><rect x="9.5" y="8" width="5" height="8" rx="1"/><rect x="17" y="8" width="5" height="8" rx="1"/><path d="M7 12h2.5M14.5 12H17"/>',
   },
+  songs: {
+    name: "Song practice",
+    about: "Enter a song's chords and play through them",
+    icon: '<path d="M4 6.5c5-2.5 11-2.5 16 0M4 17.5c5 2.5 11 2.5 16 0" opacity=".45"/><rect x="4" y="9" width="16" height="6" rx="1.5"/><path d="M8 12h8"/><path d="M8.5 5.5h7M8.5 18.5h7" opacity=".45"/>',
+  },
   scales: {
     name: "Scale practice",
     about: "Scales in every key: one hand or both, chromatic too",
@@ -82,6 +87,7 @@ const TILES: readonly { mode: ModeId; group: string }[] = [
   { mode: "reading", group: "Practice" },
   { mode: "chords", group: "Practice" },
   { mode: "progressions", group: "Practice" },
+  { mode: "songs", group: "Practice" },
   { mode: "ear", group: "Ear" },
   { mode: "theory", group: "Theory" },
   { mode: "scales", group: "Technique" },

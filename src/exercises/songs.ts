@@ -1,0 +1,188 @@
+// Song practice: the player's own chord progressions (from lead sheets, or songs they know), entered chord by chord and
+// played round and round. Chord changes only: no bars or timing. Pure data and functions; the mode in
+// src/modes/songPractice.ts drives it, and src/views/songEditor.ts edits the songs.
+import { chromaOf, matchTemplate, prettyAcc, templateById } from "../theory";
+import { freshAttempt, trackAttempt, type ChordAttempt } from "./chordAttempt";
+import { isChord } from "./chordMatch";
+import { CHORD_PRACTICE_GROUPS } from "./chordPractice";
+import type { ChordPrompt } from "./chordPrompt";
+
+export interface SongChord {
+  /** Spelled root, e.g. "Db" */
+  readonly root: string;
+  /** Chord template id, e.g. "maj7" */
+  readonly type: string;
+}
+
+export interface Song {
+  /** Random UUID */
+  readonly id: string;
+  readonly name: string;
+  readonly chords: readonly SongChord[];
+}
+
+/** The roots on offer, by letter (C to B): sharp, natural and flat rows, null where the name isn't one chords use */
+export const SONG_ROOT_ROWS: readonly (readonly (string | null)[])[] = [
+  ["C#", "D#", null, "F#", "G#", "A#", null],
+  ["C", "D", "E", "F", "G", "A", "B"],
+  ["Cb", "Db", "Eb", null, "Gb", "Ab", "Bb"],
+];
+const ROOTS = SONG_ROOT_ROWS.flat().filter(r => r !== null);
+
+/** The chord types on offer: chord practice's, and the other lead-sheet chords */
+export const SONG_TYPE_GROUPS: typeof CHORD_PRACTICE_GROUPS = [
+  ...CHORD_PRACTICE_GROUPS,
+  {
+    label: "Extended, altered and other",
+    types: [
+      "5",
+      "madd9",
+      "6add9",
+      "m11",
+      "13",
+      "m13",
+      "maj13",
+      "9sus4",
+      "7b5",
+      "7#5",
+      "7b9",
+      "7#9",
+      "7#11",
+      "7b13",
+    ].map(id => ({ id, label: templateById(id)!.symbol })),
+  },
+];
+
+const NAME_MAX = 80;
+const CHORDS_MAX = 1000;
+export const UNTITLED = "Untitled";
+export const songName = (s: Song) => s.name || UNTITLED;
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object";
+const isSongChord = (v: unknown): v is SongChord =>
+  isObj(v) && ROOTS.includes(v.root as string) && typeof v.type === "string" && !!templateById(v.type);
+
+/** The saved songs that can be used; ones without chords (or with a repeated id) are dropped, as are unknown chords */
+export function sanitizeSongs(v: unknown): Song[] {
+  if (!Array.isArray(v)) return [];
+  const seen = new Set<string>();
+  return v.flatMap((s: unknown) => {
+    if (!isObj(s) || typeof s.id !== "string" || !s.id || seen.has(s.id) || !Array.isArray(s.chords)) return [];
+    const chords = s.chords
+      .filter(isSongChord)
+      .slice(0, CHORDS_MAX)
+      .map(({ root, type }) => ({ root, type }));
+    if (!chords.length) return [];
+    seen.add(s.id);
+    return [{ id: s.id, name: typeof s.name === "string" ? s.name.trim().slice(0, NAME_MAX) : "", chords }];
+  });
+}
+
+/** The song picked, or the first when it's gone; null when there are none */
+export const currentSong = (songs: readonly Song[], id: string): Song | null =>
+  songs.find(s => s.id === id) ?? songs[0] ?? null;
+
+/** The songs with this one put in place of its earlier version, or added at the end; the same list if nothing changed */
+export function withSong(songs: readonly Song[], song: Song): readonly Song[] {
+  const i = songs.findIndex(s => s.id === song.id);
+  if (i < 0) return [...songs, song];
+  const was = songs[i];
+  const same =
+    was.name === song.name &&
+    was.chords.length === song.chords.length &&
+    was.chords.every((c, j) => c.root === song.chords[j].root && c.type === song.chords[j].type);
+  return same ? songs : songs.map((s, j) => (j === i ? song : s));
+}
+
+const promptOf = (c: SongChord): ChordPrompt => ({ rootPc: chromaOf(c.root), root: c.root, type: c.type });
+
+export interface SongState {
+  song: Song;
+  prompts: readonly ChordPrompt[];
+  /** The chord to play now; after the last comes the first again */
+  index: number;
+  tracker: ChordAttempt;
+  /**
+   * The last chord was just played and nothing has been let go since. Further notes of it are the rest of that chord
+   * (a left hand landing after the right, a doubled root), not an attempt at the next one.
+   */
+  settling: boolean;
+  /** Notes of the last wrong attempt at this chord, for feedback; null when there's nothing wrong */
+  attempt: number[] | null;
+  /** A wrong attempt was made at this chord */
+  missed: boolean;
+  /** The chord before this one was played (rather than skipped, or not reached yet) */
+  lastPlayed: boolean;
+  chordsAnswered: number;
+  chordsFirstTry: number;
+  /** Times through */
+  passes: number;
+}
+
+export type SongAction =
+  /** The keys currently held changed (MIDI numbers, low to high) */
+  { type: "held"; notes: number[] } | { type: "skip" } | { type: "restart" };
+
+export const initialSong = (song: Song, held: number[] = []): SongState => ({
+  song,
+  prompts: song.chords.map(promptOf),
+  index: 0,
+  tracker: freshAttempt(held),
+  settling: false,
+  attempt: null,
+  missed: false,
+  lastPlayed: false,
+  chordsAnswered: 0,
+  chordsFirstTry: 0,
+  passes: 0,
+});
+
+/** On to the next chord, round to the first after the last */
+function advance(s: SongState): SongState {
+  const index = (s.index + 1) % s.prompts.length;
+  return { ...s, index, passes: s.passes + (index ? 0 : 1), attempt: null, missed: false };
+}
+
+const tonesOf = (p: ChordPrompt) => {
+  const m = matchTemplate([], p.rootPc, p.type);
+  return [...m.missing, ...m.omitted].map(t => (p.rootPc + t.pc) % 12);
+};
+
+export function reduceSong(s: SongState, a: SongAction): SongState {
+  switch (a.type) {
+    case "restart":
+      return initialSong(s.song, s.tracker.prevHeld);
+    case "skip":
+      return { ...advance(s), tracker: freshAttempt(s.tracker.prevHeld), settling: false, lastPlayed: false };
+    case "held": {
+      const prev = s.tracker.prevHeld;
+      const added = a.notes.filter(n => !prev.includes(n));
+      if (s.settling && prev.every(n => a.notes.includes(n))) {
+        const last = tonesOf(s.prompts[(s.index + s.prompts.length - 1) % s.prompts.length]);
+        if (added.every(n => last.includes(n % 12))) return { ...s, tracker: freshAttempt(a.notes) };
+      }
+      // A chord has to be struck: a repeated chord isn't played by still holding it, nor C by letting go of Am7's A.
+      // Optional tones (a seventh chord's 5th) may be left out, as lead-sheet voicings do
+      const struck = s.tracker.pressed || added.length > 0;
+      const { attempt: tracker, outcome } = trackAttempt(
+        s.tracker,
+        a.notes,
+        notes => struck && isChord(notes, s.prompts[s.index], { allowOmissions: true }),
+      );
+      if (outcome.kind === "match")
+        return {
+          ...advance(s),
+          tracker,
+          settling: true,
+          lastPlayed: true,
+          chordsAnswered: s.chordsAnswered + 1,
+          chordsFirstTry: s.chordsFirstTry + (s.missed ? 0 : 1),
+        };
+      if (outcome.kind === "miss") return { ...s, tracker, settling: false, attempt: outcome.notes, missed: true };
+      return { ...s, tracker, settling: false };
+    }
+  }
+}
+
+/** A chord type's label on the editor's buttons */
+export const songTypeLabel = (label: string) => (/^[A-Z]/.test(label) ? label : prettyAcc(label));

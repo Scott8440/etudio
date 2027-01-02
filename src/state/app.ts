@@ -10,6 +10,7 @@ import type { EarOptions } from "../exercises/earTraining";
 import type { ReadingOptions } from "../exercises/sightReading";
 import type { ExerciseOptions } from "../exercises/prescriptive";
 import type { RoutineOptions } from "../exercises/routines";
+import { withSong, type Song } from "../exercises/songs";
 import type { InputEvent } from "../input/events";
 import type { TunerOptions } from "../tuner/tunings";
 import { buildKey } from "../theory";
@@ -79,6 +80,10 @@ export type AppAction =
   | { type: "setTheoryKind"; kind: TheoryKind }
   | { type: "setCircleQuizOptions"; options: Partial<CircleQuizOptions> }
   | { type: "setTunerOptions"; options: Partial<TunerOptions> }
+  /** Adds the song, or replaces its earlier version, and picks it */
+  | { type: "saveSong"; song: Song }
+  | { type: "deleteSong"; id: string }
+  | { type: "setSong"; id: string }
   /** Calibrated or typed in: either way, the latency counts as dealt with */
   | { type: "setLatency"; ms: number }
   /** Calibration declined */
@@ -172,6 +177,14 @@ export function reduceApp(s: AppState, a: AppAction): AppState {
       return withSettings(s, { earChords: merged(s.settings.earChords, a.options, SETTINGS.earChords) });
     case "setReadingOptions":
       return withSettings(s, { reading: merged(s.settings.reading, a.options, SETTINGS.reading) });
+    case "saveSong": {
+      const songs = withSong(s.settings.songs, a.song);
+      return withSettings(s, { songs, songId: a.song.id });
+    }
+    case "deleteSong":
+      return withSettings(s, { songs: s.settings.songs.filter(song => song.id !== a.id) });
+    case "setSong":
+      return withSettings(s, { songId: a.id });
     case "setLatency":
       return withSettings(s, { latencyMs: sanitizeLatency(a.ms), latencyCalibrated: true });
     case "setLatencyCalibrated":

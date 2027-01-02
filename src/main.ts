@@ -11,6 +11,7 @@ import { openHistory } from "./app/history";
 import { createMidiMapper } from "./app/midiMap";
 import { bindPianoSound } from "./app/piano";
 import { createPianoSound } from "./audio/piano";
+import { setUpSongs } from "./app/songs";
 import { deviceId, loadSettings, saveSettingsOnChange } from "./app/storage";
 import { createClickPlayer } from "./audio/click";
 import { openMic } from "./audio/mic";
@@ -184,6 +185,7 @@ const modeDeps: ModeDeps = {
     piano: createPianoSound(),
     degreePad,
     circleQuiz: createCircleQuizView($("circleQuiz")),
+    songEditor: setUpSongs(store),
     progress: progressView,
     reference: referenceView,
     tuner: createTunerView($("tunerView")),
@@ -259,6 +261,7 @@ onPress("practiceSkip", () => mode.skip?.());
 onPress("practiceReplay", () => mode.replay?.());
 onPress("practiceStop", () => mode.toggleRunning?.());
 onPress("routineRestart", () => mode.restart?.());
+onPress("songRestart", () => mode.restart?.());
 $("panic").onclick = panic;
 $("retry").onclick = () => {
   $("retry").hidden = true;

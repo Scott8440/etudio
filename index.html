@@ -300,6 +300,17 @@
                 <div id="chordFilterBody"></div>
               </details>
             </div>
+            <div id="songOptions" hidden>
+              <label class="pick" id="songPick"
+                >Song
+                <select id="songSel"></select>
+              </label>
+              <div id="songButtons">
+                <button id="songNew">New song</button>
+                <button id="songEdit">Edit</button>
+                <button id="songRestart" data-midi-map="songRestart" data-midi-name="Start over">Start over</button>
+              </div>
+            </div>
             <div id="routineOptions" hidden>
               <label class="pick"
                 >Routine
@@ -437,6 +448,7 @@
         <span id="historyNote"></span
       ></span>
     </footer>
+    <dialog id="songEditor" aria-label="Song chords"></dialog>
     <dialog id="modePicker" aria-label="Choose a mode"></dialog>
   </body>
 </html>

@@ -1751,7 +1751,7 @@ select[data-seg] {
   gap: 10px;
   flex-wrap: wrap;
 }
-:is(#practiceFooter button, #routineRestart, #calibrate) {
+:is(#practiceFooter button, #routineRestart, #calibrate, #songButtons button) {
   height: 36px;
   display: inline-flex;
   align-items: center;
@@ -1769,7 +1769,7 @@ select[data-seg] {
     border-color 0.12s;
 }
 @media (hover: hover) {
-  :is(#practiceFooter button, #routineRestart, #calibrate):hover {
+  :is(#practiceFooter button, #routineRestart, #calibrate, #songButtons button):hover {
     background: #2e333b;
     border-color: #4a505a;
   }
@@ -2727,4 +2727,244 @@ main:has(#tunerView:not([hidden])) {
   .tnStrings {
     gap: 6px;
   }
+}
+
+/* Song practice (src/views/practice/songs.ts): the chords on a wheel seen from the front, the one to play in the
+   middle. Each place has where its chord sits and, for the turn, where it came from (the place below). */
+#practicePrompt.wheel {
+  font-size: clamp(44px, 5vw, 62px);
+}
+.songWheel {
+  position: relative;
+  height: 4.5em;
+  max-width: 7.5em;
+  margin: 0 auto;
+  overflow: hidden;
+  /* The sides bulge like a wheel's rim */
+  border: 1px solid var(--line);
+  border-width: 0 1px;
+  border-radius: 1.1em / 50%;
+  background: rgba(255, 255, 255, 0.025);
+}
+/* The band the chord to play sits in */
+.songWheel::before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 0.75em) 0;
+  border: 1px solid rgba(232, 180, 76, 0.45);
+  border-width: 1px 0;
+  background: rgba(232, 180, 76, 0.07);
+}
+.whItem {
+  position: absolute;
+  inset: calc(50% - 0.5em) 0 auto;
+  text-align: center;
+  white-space: nowrap;
+  transform: translateY(var(--y)) scale(var(--s));
+  opacity: var(--o);
+}
+.whItem[data-place="-2"] {
+  --y: -1.95em;
+  --s: 0.34;
+  --o: 0.3;
+  --y0: -1.25em;
+  --s0: 0.55;
+  --o0: 0.65;
+}
+.whItem[data-place="-1"] {
+  --y: -1.25em;
+  --s: 0.55;
+  --o: 0.65;
+  --y0: 0em;
+  --s0: 1;
+  --o0: 1;
+}
+.whItem[data-place="0"] {
+  --y: 0em;
+  --s: 1;
+  --o: 1;
+  --y0: 1.25em;
+  --s0: 0.55;
+  --o0: 0.65;
+}
+.whItem[data-place="1"] {
+  --y: 1.25em;
+  --s: 0.55;
+  --o: 0.65;
+  --y0: 1.95em;
+  --s0: 0.34;
+  --o0: 0.3;
+}
+.whItem[data-place="2"] {
+  --y: 1.95em;
+  --s: 0.34;
+  --o: 0.3;
+  --y0: 2.4em;
+  --s0: 0.2;
+  --o0: 0;
+}
+.whItem.played {
+  color: var(--ok);
+}
+.turned .whItem {
+  animation: whTurn 0.24s ease-out;
+}
+@keyframes whTurn {
+  from {
+    transform: translateY(var(--y0)) scale(var(--s0));
+    opacity: var(--o0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .turned .whItem {
+    animation: none;
+  }
+}
+.whChord {
+  position: relative;
+}
+/* Its number in the song, so the turn from the last chord to the first is plain */
+.whNum {
+  position: absolute;
+  right: calc(100% + 0.9em);
+  bottom: 0.35em;
+  font:
+    13px/1 system-ui,
+    sans-serif;
+  color: var(--muted);
+}
+.whItem:not([data-place="0"]) .whNum {
+  font-size: 22px;
+}
+#songOptions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+#songButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The song editor (src/views/songEditor.ts) */
+#songEditor {
+  width: min(760px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--text);
+  overflow-y: auto;
+}
+#songEditor[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+#songEditor::backdrop {
+  background: rgba(8, 9, 11, 0.7);
+}
+#songEditor button {
+  min-height: 38px;
+  border-radius: 8px;
+  background: var(--field);
+  border-color: var(--field-line);
+  font-size: 15px;
+}
+#songEditor button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+#songEditor button.on {
+  border-color: var(--accent);
+  background: rgba(232, 180, 76, 0.14);
+}
+#songEditor button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.seHead {
+  display: flex;
+  gap: 10px;
+}
+.seName {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--field-line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px; /* smaller, and iOS zooms in on it */
+}
+#songEditor .seDone {
+  padding: 0 18px;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+}
+.seChords {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  gap: 6px;
+  max-height: 30vh;
+  overflow-y: auto;
+  padding: 3px;
+}
+#songEditor .seChord {
+  min-width: 48px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 19px;
+}
+.seChord .ext {
+  font-size: 0.7em;
+  vertical-align: 0.4em;
+}
+#songEditor .seNext {
+  border-style: dashed;
+}
+.seTools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+}
+.seHint {
+  flex: 1;
+  color: var(--muted);
+  font-size: 14px;
+}
+.seRoots {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+#songEditor .seRoots button {
+  padding: 0;
+  font-size: 17px;
+}
+.seTypes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.seGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--muted);
+}
+.seFoot {
+  display: flex;
+  min-height: 38px;
+}
+#songEditor .seDelete {
+  color: var(--warn);
 }
