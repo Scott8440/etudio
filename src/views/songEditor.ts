@@ -1,5 +1,5 @@
-// The song editor: a dialog for entering a song's chords. Pick a root, then a type, and the chord is added; pick a chord
-// already there to change, duplicate or remove it. A section (a run of chords) is picked by its first and last chord, and
+// The song editor: a dialog for entering a song's chords. Pick a root, then a type, and the chord is added; then, if
+// it matters, its inversion. Pick a chord already there to change, duplicate or remove it. A section (a run of chords) is picked by its first and last chord, and
 // can be repeated at the end or duplicated in place. Every change is saved as it's made, so closing loses nothing; Undo
 // takes changes back while the editor is open.
 // DOM only: src/app/songs.ts saves.
@@ -7,19 +7,26 @@ import {
   CHORDS_MAX,
   copySection,
   SONG_ROOT_ROWS,
+  songChord,
+  songPrompt,
   SONG_TYPE_GROUPS,
   songTypeLabel,
   type Song,
   type SongChord,
 } from "../exercises/songs";
-import { prettyAcc, requireTemplate } from "../theory";
+import { atInversion, inversionTones } from "../exercises/inversions";
+import { prettyAcc } from "../theory";
 import { chordSymbolHtml } from "./chordName";
 import { esc } from "./html";
+import { songChordHtml } from "./practice";
 
 export interface SongEditor {
   open(song: Song): void;
   isOpen(): boolean;
 }
+
+/** The inversion buttons: any (-1), then by number */
+const INVERSION_LABELS = ["Any inversion", "Root position", "1st", "2nd", "3rd"];
 
 export function createSongEditor(
   dialog: HTMLDialogElement,
@@ -38,6 +45,9 @@ export function createSongEditor(
     `<button type="button" data-do="duplicate" title="Add a copy right after it">Duplicate</button>` +
     `<button type="button" data-do="remove">Remove</button>` +
     `<button type="button" data-do="undo">Undo</button></span></div>` +
+    `<div class="seInversions" role="group" aria-label="Inversion">` +
+    INVERSION_LABELS.map((l, i) => `<button type="button" data-inversion="${i - 1}">${esc(l)}</button>`).join("") +
+    `</div>` +
     `<div class="seRoots">${SONG_ROOT_ROWS.flat()
       .map(r => (r ? `<button type="button" data-root="${esc(r)}">${esc(prettyAcc(r))}</button>` : `<span></span>`))
       .join("")}</div>` +
@@ -59,6 +69,8 @@ export function createSongEditor(
   let picked: { from: number; to: number } | null = null;
   /** Select section was pressed: the next chord pressed is its first, or (once `from` is known) its last */
   let picking: { from: number | null } | null = null;
+  /** The chord just added, whose inversion can still be picked */
+  let added: number | null = null;
   /** The chords before each change, for Undo */
   let undo: (readonly SongChord[])[] = [];
   /** What the last press did, shown in place of the hint until the next */
@@ -81,7 +93,7 @@ export function createSongEditor(
         .map(
           (c, i) =>
             `<button type="button" class="seChord${isOn(i) ? " on" : ""}" data-chord="${i}" aria-pressed="${isOn(i)}">` +
-            `${chordSymbolHtml(c.root, requireTemplate(c.type).symbol)}</button>`,
+            `${songChordHtml(songPrompt(c))}</button>`,
         )
         .join("") +
       `<button type="button" class="seChord seNext${adding ? " on" : ""}" data-chord="next" aria-label="Add a chord">${slot}</button>`;
@@ -90,12 +102,14 @@ export function createSongEditor(
       (picking
         ? `Press the section's ${picking.from == null ? "first" : "last"} chord`
         : chord
-          ? "Pick a new root or type for this chord"
+          ? "Pick a new root, type or inversion"
           : picked
             ? `${count} chords selected`
             : root
               ? "Now pick its type to add it"
-              : "Pick the next chord's root");
+              : added != null
+                ? "Pick its inversion if it matters, or the next chord's root"
+                : "Pick the next chord's root");
     const tool = (id: string) => q<HTMLButtonElement>(`[data-do="${id}"]`);
     tool("section").hidden = count > 1 || (!picking && song.chords.length < 2);
     tool("section").textContent = picking ? "Cancel" : "Select section";
@@ -110,6 +124,16 @@ export function createSongEditor(
       b.classList.toggle("on", b.dataset.type === chord?.type);
       b.disabled = !chord && (!root || song.chords.length >= CHORDS_MAX);
     }
+    // For the chord being changed, or the one just added: named by the bass note once there's a chord
+    const at = inversionOf();
+    const inverted = at == null ? null : song.chords[at];
+    for (const b of dialog.querySelectorAll<HTMLButtonElement>("[data-inversion]")) {
+      const n = Number(b.dataset.inversion);
+      b.disabled = !inverted || (n >= 0 && !inversionTones(inverted.type)[n]);
+      const bass = n > 0 && inverted && !b.disabled ? atInversion(songPrompt(inverted), n).inversion!.bass : "";
+      b.textContent = INVERSION_LABELS[n + 1] + (bass ? ` (/${prettyAcc(bass)})` : "");
+      b.classList.toggle("on", !!inverted && (inverted.inversion ?? -1) === n);
+    }
     del.textContent = deleting ? "Press again to delete" : "Delete song";
     del.hidden = !song.chords.length;
   }
@@ -120,7 +144,15 @@ export function createSongEditor(
     on.change(song);
   }
   const replace = (i: number, c: Partial<SongChord>) =>
-    setChords(song!.chords.map((was, j) => (j === i ? { ...was, ...c } : was)));
+    setChords(
+      song!.chords.map((was, j) => {
+        if (j !== i) return was;
+        const { root, type, inversion } = { ...was, ...c };
+        return songChord(root, type, inversion);
+      }),
+    );
+  /** The chord the inversion buttons set: the one picked, or the one just added */
+  const inversionOf = () => (picking ? null : picked ? (picked.from === picked.to ? picked.from : null) : added);
 
   function pressChord(i: number | null, extend: boolean) {
     root = null;
@@ -179,6 +211,7 @@ export function createSongEditor(
     deleting = false;
     note = "";
     const d = b.dataset;
+    if (!d.inversion) added = null;
     if (d.chord) pressChord(d.chord === "next" ? null : Number(d.chord), e.shiftKey);
     else if (d.root) {
       if (picked) replace(picked.from, { root: d.root });
@@ -188,7 +221,12 @@ export function createSongEditor(
       else if (root) {
         setChords([...song.chords, { root, type: d.type }]);
         root = null;
+        added = song.chords.length - 1;
       }
+    } else if (d.inversion) {
+      const at = inversionOf(),
+        n = Number(d.inversion);
+      if (at != null) replace(at, { inversion: n < 0 ? undefined : n });
     } else if (d.do) act(d.do);
     // Drawing the chords again loses a long song's place among them
     const top = strip.scrollTop;
@@ -218,6 +256,7 @@ export function createSongEditor(
     open(s) {
       song = s;
       picked = picking = root = null;
+      added = null;
       undo = [];
       note = "";
       deleting = false;

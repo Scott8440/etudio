@@ -46,6 +46,17 @@ describe("saved songs", () => {
     ).toEqual([good, { id: "x", name: "", chords: [{ root: "C", type: "M" }] }]);
   });
 
+  it("keeps an inversion the chord has, and drops one it doesn't", () => {
+    const chords = (inversion: unknown, type = "M") =>
+      sanitizeSongs([{ id: "i", name: "", chords: [{ root: "C", type, inversion }] }])[0].chords[0];
+    expect(chords(0)).toEqual({ root: "C", type: "M", inversion: 0 });
+    expect(chords(3)).toEqual({ root: "C", type: "M" });
+    expect(chords(3, "7")).toEqual({ root: "C", type: "7", inversion: 3 });
+    expect(chords("1")).toEqual({ root: "C", type: "M" });
+    const a = { ...song(), chords: [chords(0)] };
+    expect(withSong([a], { ...a, chords: [chords(1)] })[0].chords[0].inversion).toBe(1);
+  });
+
   it("adds, replaces, and returns the same list when nothing changed", () => {
     const a = song(["C", "M"]),
       list = withSong([], a);
@@ -110,6 +121,21 @@ describe("judging", () => {
 
   it("a seventh chord's 5th may be left out", () => {
     expect(play(initialSong(song(["C", "7"], ["F", "M"])), [48, 64, 70]).index).toBe(1);
+  });
+
+  it("asks for a chord's inversion when it has one", () => {
+    const inv = initialSong({
+      id: "s",
+      name: "",
+      chords: [{ root: "C", type: "M", inversion: 1 }, song(["F", "M"]).chords[0]],
+    });
+    expect(songDisplay(inv, false).sub).toContain("1st inversion");
+    expect(songDisplay(inv, false).promptHtml).toContain("/E");
+    const wrong = play(inv, C, []);
+    expect(wrong).toMatchObject({ index: 0, missed: true });
+    expect(songDisplay(wrong, false).feedback).toContain("Put E in the bass");
+    // The right hand first, then the bass
+    expect(play(inv, C, [52, ...C]).index).toBe(1);
   });
 
   it("a one-chord song goes round on that chord", () => {

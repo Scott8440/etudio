@@ -16,7 +16,7 @@ export {
   sightReadingDisplay,
 } from "./drills";
 export { progressingDisplay, sequenceDisplay, tempoText, timingText } from "./sequence";
-export { noSongDisplay, songDisplay } from "./songs";
+export { noSongDisplay, songChordHtml, songDisplay } from "./songs";
 export { routineDisplay } from "./routine";
 export {
   circleQuizAnswers,

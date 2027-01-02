@@ -2,6 +2,7 @@
 // played round and round. Chord changes only: no bars or timing. Pure data and functions; the mode in
 // src/modes/songPractice.ts drives it, and src/views/songEditor.ts edits the songs.
 import { chromaOf, matchTemplate, prettyAcc, templateById } from "../theory";
+import { atInversion, inversionTones } from "./inversions";
 import { freshAttempt, trackAttempt, type ChordAttempt } from "./chordAttempt";
 import { isChord } from "./chordMatch";
 import { CHORD_PRACTICE_GROUPS } from "./chordPractice";
@@ -12,6 +13,8 @@ export interface SongChord {
   readonly root: string;
   /** Chord template id, e.g. "maj7" */
   readonly type: string;
+  /** The inversion it has to be played in: 0 = root position, 1 = the 3rd in the bass …; any when absent */
+  readonly inversion?: number;
 }
 
 export interface Song {
@@ -62,6 +65,12 @@ const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 
 const isSongChord = (v: unknown): v is SongChord =>
   isObj(v) && ROOTS.includes(v.root as string) && typeof v.type === "string" && !!templateById(v.type);
 
+/** The chord with its inversion, left out when it's any or one the chord type doesn't have (a triad's 3rd) */
+export const songChord = (root: string, type: string, inversion?: unknown): SongChord =>
+  Number.isInteger(inversion) && inversionTones(type)[inversion as number]
+    ? { root, type, inversion: inversion as number }
+    : { root, type };
+
 /** The saved songs that can be used; ones without chords (or with a repeated id) are dropped, as are unknown chords */
 export function sanitizeSongs(v: unknown): Song[] {
   if (!Array.isArray(v)) return [];
@@ -71,7 +80,7 @@ export function sanitizeSongs(v: unknown): Song[] {
     const chords = s.chords
       .filter(isSongChord)
       .slice(0, CHORDS_MAX)
-      .map(({ root, type }) => ({ root, type }));
+      .map(c => songChord(c.root, c.type, c.inversion));
     if (!chords.length) return [];
     seen.add(s.id);
     return [{ id: s.id, name: typeof s.name === "string" ? s.name.trim().slice(0, NAME_MAX) : "", chords }];
@@ -90,7 +99,10 @@ export function withSong(songs: readonly Song[], song: Song): readonly Song[] {
   const same =
     was.name === song.name &&
     was.chords.length === song.chords.length &&
-    was.chords.every((c, j) => c.root === song.chords[j].root && c.type === song.chords[j].type);
+    was.chords.every((c, j) => {
+      const d = song.chords[j];
+      return c.root === d.root && c.type === d.type && c.inversion === d.inversion;
+    });
   return same ? songs : songs.map((s, j) => (j === i ? song : s));
 }
 
@@ -101,7 +113,11 @@ export const copySection = (chords: readonly SongChord[], from: number, to: numb
   ...chords.slice(at),
 ];
 
-const promptOf = (c: SongChord): ChordPrompt => ({ rootPc: chromaOf(c.root), root: c.root, type: c.type });
+/** What to play for it */
+export function songPrompt({ root, type, inversion }: SongChord): ChordPrompt {
+  const prompt = { rootPc: chromaOf(root), root, type };
+  return inversion == null ? prompt : atInversion(prompt, inversion);
+}
 
 export interface SongState {
   song: Song;
@@ -132,7 +148,7 @@ export type SongAction =
 
 export const initialSong = (song: Song, held: number[] = []): SongState => ({
   song,
-  prompts: song.chords.map(promptOf),
+  prompts: song.chords.map(songPrompt),
   index: 0,
   tracker: freshAttempt(held),
   settling: false,

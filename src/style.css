@@ -2991,6 +2991,22 @@ main:has(#tunerView:not([hidden])) {
   color: var(--muted);
   font-size: 14px;
 }
+.seInversions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rootPos {
+  margin-left: 0.5em;
+  font:
+    12px/1 system-ui,
+    sans-serif;
+  color: var(--muted);
+}
+.whItem .bass,
+.seChord .bass {
+  opacity: 0.75;
+}
 .seRoots {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
