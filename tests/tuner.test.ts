@@ -6,9 +6,9 @@ import type { TonePlayer } from "../src/audio/tones";
 import { HEAR_MS, READ_MS, startTuner } from "../src/modes/tuner";
 import { createAppState, reduceApp } from "../src/state/app";
 import { createStore } from "../src/state/store";
-import { detectPitch, windowSize } from "../src/tuner/pitch";
+import { detectPitch, levelOf, MIN_HZ, windowSize } from "../src/tuner/pitch";
 import { createTracker, HOLD_MS } from "../src/tuner/tracker";
-import { hzToMidi, sanitizeTunerOptions, stringMidi, TUNINGS } from "../src/tuner/tunings";
+import { hzToMidi, lowestHz, sanitizeTunerOptions, stringMidi, TUNINGS } from "../src/tuner/tunings";
 import { readingNote, type TunerModel } from "../src/views/tunerView";
 
 const hzOf = (midi: number, a4 = 440) => a4 * 2 ** ((midi - 69) / 12);
@@ -96,7 +96,7 @@ describe("tracker", () => {
   /** Pushes a pitch enough times to fill the median; the last reading */
   const settle = (t: ReturnType<typeof createTracker>, midi: number, from = 0) => {
     let r = null;
-    for (let i = 0; i < 5; i++) r = t.push(midi, from + i * 50);
+    for (let i = 0; i < 5; i++) r = t.push(midi, from + i * 50, 0.1);
     return r;
   };
   it("measures against the closest string of the tuning, never a note between", () => {
@@ -111,7 +111,7 @@ describe("tracker", () => {
     expect(settle(createTracker(guitar), 57.2)).toMatchObject({ target: 59, string: 4, cents: -180 });
     expect(settle(createTracker(guitar), 41.9)).toMatchObject({ target: 40, string: 0, cents: 190 });
     // Beyond the outer strings, and with strings out of order (the ukulele's high G)
-    expect(settle(createTracker(guitar), 70)).toMatchObject({ target: 64, string: 5 });
+    expect(settle(createTracker(guitar), 65.5)).toMatchObject({ target: 64, string: 5 });
     const ukulele = TUNINGS.find(t => t.id === "ukulele")!.strings;
     expect(settle(createTracker(ukulele), 66.9)).toMatchObject({ target: 67, string: 0, cents: -10 });
     for (const { strings } of TUNINGS.filter(t => t.strings.length))
@@ -132,19 +132,95 @@ describe("tracker", () => {
     ] as const) {
       const t = createTracker(strings);
       settle(t, middle - 0.05);
-      for (let i = 0; i < 10; i++) expect(t.push(middle + (i % 2 ? -0.05 : 0.05), 250 + i * 50)!.target).toBe(held);
+      for (let i = 0; i < 10; i++)
+        expect(t.push(middle + (i % 2 ? -0.05 : 0.05), 250 + i * 50, 0.1)!.target).toBe(held);
       expect(settle(t, middle + 0.3, 800)!.target).toBeGreaterThan(held);
     }
     const u = createTracker(guitar);
     settle(u, 45);
-    expect(u.push(57, 250)).toMatchObject({ string: 1, cents: 0 });
+    expect(u.push(57, 250, 0.1)).toMatchObject({ string: 1, cents: 0 });
   });
   it("holds the last reading, dimmed, then drops it", () => {
     const t = createTracker(guitar);
     settle(t, 45);
-    expect(t.push(null, 250)).toMatchObject({ live: true });
-    expect(t.push(null, 1000)).toMatchObject({ string: 1, live: false });
-    expect(t.push(null, 200 + HOLD_MS + 1)).toBeNull();
+    expect(t.push(null, 250, 0)).toMatchObject({ live: true });
+    expect(t.push(null, 1000, 0)).toMatchObject({ string: 1, live: false });
+    expect(t.push(null, 200 + HOLD_MS + 1, 0)).toBeNull();
+  });
+});
+
+describe("a pluck heard through a microphone", () => {
+  const RATE = 48000;
+  interface Ringing {
+    midi: number;
+    /** Each partial's level, and how fast it dies away */
+    partials: number[];
+    decay: number[];
+    at?: number;
+  }
+  /** What the tuner shows over `seconds` of these strings, each change once: "G3", or "G3 -20" off by that many cents */
+  function shown(tuning: string, strings: Ringing[], seconds = 1.5) {
+    const names = TUNINGS.find(t => t.id === tuning)!.strings;
+    const tracker = createTracker(names);
+    const random = seeded(5);
+    const seen: string[] = [];
+    for (let from = 0; from < seconds; from += READ_MS / 1000) {
+      const samples = Float32Array.from({ length: windowSize(RATE) }, (_, i) => {
+        let v = 0.001 * (random() - 0.5);
+        for (const { midi, partials, decay, at = 0 } of strings) {
+          const t = from + i / RATE - at;
+          if (t >= 0)
+            partials.forEach((p, k) => {
+              v += 0.1 * p * Math.exp(-t * decay[k]) * Math.sin(2 * Math.PI * hzOf(midi) * (k + 1) * t + k);
+            });
+        }
+        return v;
+      });
+      const pitch = detectPitch(samples, RATE, Math.max(MIN_HZ, lowestHz(names, 440)));
+      const r = tracker.push(pitch && hzToMidi(pitch.hz, 440), from * 1000, levelOf(samples), pitch?.octaveGain);
+      const text = r ? names[r.string!] + (Math.abs(r.cents) >= 5 ? ` ${Math.round(r.cents / 10) * 10}` : "") : "";
+      if (text && seen[seen.length - 1] !== text) seen.push(text);
+    }
+    return seen;
+  }
+
+  it("keeps to the G string however weak its fundamental, not E4 3 semitones sharp", () => {
+    for (const weak of [0.3, 0.1, 0.07, 0.05, 0.02, 0])
+      for (const [midi, text] of [
+        [55, "G3"],
+        [54.5, "G3 -50"],
+      ] as const)
+        expect(
+          shown("guitar", [{ midi, partials: [weak, 1, weak * 0.7, 0.4], decay: [1, 1.2, 2, 2.5] }]),
+          `${weak} ${midi}`,
+        ).toEqual([text]);
+  });
+  it("keeps to the string as its fundamental dies away before the octave", () => {
+    expect(shown("guitar", [{ midi: 55, partials: [0.5, 1, 0.4, 0.3], decay: [3, 0.8, 3, 2] }], 3)).toEqual(["G3"]);
+  });
+  it("still takes a flat E4 string for itself", () => {
+    for (const midi of [61.6, 62, 63])
+      expect(shown("guitar", [{ midi, partials: [1, 0.5, 0.3], decay: [1, 2, 3] }])).toEqual([
+        `E4 ${Math.round((midi - 64) * 10) * 10}`,
+      ]);
+  });
+  it("keeps to the string while others ring along", () => {
+    const along = (midi: number): Ringing => ({ midi, partials: [0.05, 0.03, 0.03], decay: [1, 1, 1] });
+    const g = (midi: number): Ringing => ({ midi, partials: [1, 0.5, 0.2], decay: [2, 3, 4] });
+    expect(shown("guitar", [g(55), along(50), along(59), along(64)])).toEqual(["G3"]);
+    expect(shown("ukulele", [g(67), along(60), along(64), along(69)])).toEqual(["G4"]);
+  });
+  it("moves on with the next pluck, even to the same note an octave up", () => {
+    const string = (midi: number, at = 0): Ringing => ({ midi, at, partials: [1, 0.5, 0.3], decay: [1.5, 2, 2] });
+    expect(shown("guitar", [string(55), string(64, 2)], 3)).toEqual(["G3", "E4"]);
+    expect(shown("dadgad", [string(50), string(62, 2)], 3)).toEqual(["D3", "D4"]);
+  });
+  it("moves on to a string plucked too softly to show as a rise, once it's been heard for a while", () => {
+    const t = createTracker(TUNINGS[0].strings);
+    for (let i = 0; i < 5; i++) t.push(55, i * 50, 0.1);
+    const after = Array.from({ length: 20 }, (_, i) => t.push(64, 250 + i * 50, 0.1)!.string);
+    expect(after.slice(0, 11)).toEqual(Array(11).fill(3));
+    expect(after[19]).toBe(5);
   });
 });
 

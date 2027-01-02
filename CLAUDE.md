@@ -34,7 +34,7 @@ server of our own and no telemetry.
 npm install
 npm run dev        # Vite dev server
 npm run build      # typecheck, then write dist/chord-display.html
-npm test           # Vitest: 666 tests (54 voicings) should pass
+npm test           # Vitest: 672 tests (54 voicings) should pass
 npm run typecheck
 npm run format     # Prettier, rewriting files; format:check only reports
 ```
@@ -241,7 +241,8 @@ Layers that only talk through data. Read the file before changing a layer; this 
 - **Tuner** (a page opened from the header, like Reference: `AppState.page` "tuner"; `src/modes/tuner.ts`,
   `src/views/tunerView.ts`, `src/audio/mic.ts`; pure parts in `src/tuner/`): reads the microphone every 50 ms.
   `pitch.ts` finds the pitch by autocorrelation (the McLeod method: it keeps the octave when the fundamental is
-  weak), `tracker.ts` steadies it (a median, then the picked string, else the tuning's closest string; any note when chromatic), `tunings.ts` is the tunings as
+  weak), `tracker.ts` steadies it (a median, then the picked string, else the tuning's closest string; any note when chromatic; a pluck stays on the string it began on, a rise in level being a new pluck, and an octave
+  partial is taken for the string below it: a guitar's G3 heard as G4 read as E4 3 semitones sharp), `tunings.ts` is the tunings as
   data. The microphone is asked for only on Start and closed on Stop, on leaving the page,
   and when the browser goes to the background (iOS would only mute it, and keep it in use); coming back needs Start
   again. The microphone has an AudioContext of its own, new for each Start, whose clock is checked: after a trip to

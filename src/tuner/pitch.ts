@@ -7,6 +7,9 @@ export interface Pitch {
   hz: number;
   /** How well the sound repeats at that period: 1 is a perfect repeat, noise is near 0 */
   clarity: number;
+  /** How much better it repeats over two periods: above 0, there's something an octave down, perhaps the real note with
+   *  a weak fundamental; a single string's own pitch gives about 0 or less */
+  octaveGain: number;
 }
 
 /** The range listened for: from below a guitar's low D (73 Hz) to well above a ukulele's A (440 Hz) */
@@ -19,16 +22,27 @@ export const MIN_CLARITY = 0.85;
 /** The first peak at least this fraction of the highest is the period. Lower, a strong octave partial is taken for
  *  the note; higher, noise can push the choice on to two periods, an octave down. */
 const PEAK_SHARE = 0.95;
+/** The clarity needed when the sound repeats better at a period too long to listen for: several strings at once, whose
+ *  blend pulls the pitch off */
+const BLEND_CLARITY = 0.94;
 
 /** Samples to read at a time: a power of two (the analyser needs one) holding several periods of the lowest note */
 export const windowSize = (sampleRate: number) => 2 ** Math.ceil(Math.log2(sampleRate * 0.075));
 
-/** The pitch of `samples`, or null for silence, noise or a pitch out of range */
-export function detectPitch(samples: Float32Array, sampleRate: number): Pitch | null {
+const meanOf = (samples: Float32Array) => samples.reduce((a, b) => a + b, 0) / samples.length;
+
+/** How loud the samples are (RMS, leaving out a constant offset) */
+export function levelOf(samples: Float32Array): number {
+  const mean = meanOf(samples);
+  return Math.sqrt(samples.reduce((a, v) => a + (v - mean) ** 2, 0) / samples.length);
+}
+
+/** The pitch of `samples`, or null for silence, noise or a pitch out of range. `minHz`: the lowest listened for. Two
+ *  strings sounding at once repeat at a period they share, far below both, so it's best set not far below the lowest
+ *  string. */
+export function detectPitch(samples: Float32Array, sampleRate: number, minHz = MIN_HZ): Pitch | null {
   const n = samples.length;
-  let mean = 0;
-  for (const v of samples) mean += v;
-  mean /= n;
+  const mean = meanOf(samples);
   const x = new Float32Array(n);
   let energy = 0;
   for (let i = 0; i < n; i++) {
@@ -60,9 +74,17 @@ export function detectPitch(samples: Float32Array, sampleRate: number): Pitch | 
       if (match[lag] > match[lag - 1] && match[lag] >= match[lag + 1] && (!top || match[lag] > match[top])) top = lag;
     if (top) peaks.push(vertex(match, top));
   }
-  const highest = Math.max(0, ...peaks.map(p => p.height));
+  const highestOf = (some: typeof peaks) => Math.max(0, ...some.map(p => p.height));
+  let highest = highestOf(peaks);
   if (highest < MIN_CLARITY) return null;
-  const first = peaks.find(p => p.height >= PEAK_SHARE * highest)!;
+  let first = peaks.find(p => p.height >= PEAK_SHARE * highest)!;
+  if (sampleRate / first.lag < minHz) {
+    const inRange = peaks.filter(p => sampleRate / p.lag >= minHz);
+    highest = highestOf(inRange);
+    if (highest < BLEND_CLARITY) return null;
+    first = inRange.find(p => p.height >= PEAK_SHARE * highest)!;
+  }
+  const double = peaks.find(p => Math.abs(p.lag / first.lag - 2) < 0.04);
   // Measured over as many periods as fit, dividing the error by their number: a high note's one period is only about
   // a hundred samples, where a rumble in the room can shift the peak by several cents
   let period = first.lag;
@@ -72,7 +94,9 @@ export function detectPitch(samples: Float32Array, sampleRate: number): Pitch | 
       period = p.lag / periods;
   }
   const hz = sampleRate / period;
-  return hz >= MIN_HZ && hz <= MAX_HZ ? { hz, clarity: Math.min(1, first.height) } : null;
+  return hz >= minHz && hz <= MAX_HZ
+    ? { hz, clarity: Math.min(1, first.height), octaveGain: double ? double.height - first.height : 0 }
+    : null;
 }
 
 /**

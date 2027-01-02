@@ -50,3 +50,9 @@ export function sanitizeTunerOptions(v: unknown): TunerOptions {
 
 /** A frequency as a MIDI note with a fraction: 69 is A4, 69.5 a quarter tone above */
 export const hzToMidi = (hz: number, a4: number) => 69 + 12 * Math.log2(hz / a4);
+
+/** How far below its lowest string (semitones) a tuning listens */
+const SLACK = 9;
+/** The lowest pitch worth listening for in a tuning; 0 when chromatic */
+export const lowestHz = (strings: readonly string[], a4: number) =>
+  strings.length ? a4 * 2 ** ((Math.min(...strings.map(stringMidi)) - SLACK - 69) / 12) : 0;

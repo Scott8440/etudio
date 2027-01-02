@@ -3,9 +3,9 @@
 import { micProblem, type Mic, type openMic } from "../audio/mic";
 import type { TonePlayer } from "../audio/tones";
 import type { keepAwake } from "../app/wakeLock";
-import { detectPitch } from "../tuner/pitch";
+import { detectPitch, levelOf, MIN_HZ } from "../tuner/pitch";
 import { createTracker, type Reading } from "../tuner/tracker";
-import { hzToMidi, stringMidi, tuningById } from "../tuner/tunings";
+import { hzToMidi, lowestHz, stringMidi, tuningById } from "../tuner/tunings";
 import type { TunerModel, TunerView } from "../views/tunerView";
 import type { AppStore, Mode } from "./performance";
 
@@ -52,8 +52,9 @@ export function startTuner({
     const time = performance.now();
     const samples = mic.read();
     if (mic.dead()) return stopListening(micProblem({ name: "NoSoundError" }));
-    const pitch = detectPitch(samples, mic.sampleRate);
-    const next = tracker.push(pitch && hzToMidi(pitch.hz, options().a4), time);
+    const { tuning, a4 } = options();
+    const pitch = detectPitch(samples, mic.sampleRate, Math.max(MIN_HZ, lowestHz(tuningById(tuning).strings, a4)));
+    const next = tracker.push(pitch && hzToMidi(pitch.hz, a4), time, levelOf(samples), pitch?.octaveGain);
     if (next === reading) return;
     reading = next;
     render();
